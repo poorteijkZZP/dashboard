@@ -16,6 +16,7 @@
     if (n === 0) n = 0;
     return '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
   }
+  function aanv(t) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwTarief: 0.21 }, t); }
   function pct(f) { return (Math.round(f * 10000) / 100).toLocaleString('nl-NL') + '%'; }
   function datumNl(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); }
   function tijd(d) { return d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
@@ -92,6 +93,8 @@
     if (!out.jdKlaar) return out;
 
     var P = s.jdP || C.STANDAARD, tar = C.tarieven(P, jd.jaar), T = tar ? tar.t : null;
+    out.jdKopieer = jd.vorig && jd.vorig.motor && Object.keys(jd.vorig.motor).length && !Object.keys(jd.nu.motor || {}).some(function (k) { return jd.nu.motor[k] !== '' && jd.nu.motor[k] !== undefined; });
+    out.jdMotorKopie = function () { zetJd(app, function (j) { var m = Object.assign({}, j.vorig.motor); j.nu = Object.assign({}, j.nu, { motor: m }); j.motorOpen = true; }); bewaar(app, 'motor'); };
     out.jdTarOk = !!tar; out.jdTarMist = !tar;
     out.jdTarTxt = !tar ? 'Er zijn geen fiscale parameters voor ' + jd.jaar + ' of eerder. Vul ze in bij Beheer > Fiscale parameters.'
       : tar.eigen ? 'Gerekend met de fiscale parameters ' + jd.jaar + '.' : 'Let op: voor ' + jd.jaar + ' zijn nog geen parameters ingevuld. Gerekend met die van ' + tar.jaar + '. Controleer dit in Beheer.';
@@ -221,8 +224,12 @@
   function pgVals(app, jd, T, client) {
     var out = {}, R = C.privegebruik(jd.vervoer, jd.nu.motor, jd.jaar, T || { fiets: 0 });
     out.jdPgIb = eur(R.ib); out.jdPgBtw = eur(R.btw);
-    out.jdPgIbDetail = 'Auto ' + eur(R.autoIb) + ' · motor ' + eur(R.motor.ib) + ' · fiets ' + eur(R.fietsIb);
-    out.jdPgBtwDetail = 'Auto ' + eur(R.autoBtw) + ' · motor ' + eur(R.motor.btw);
+    out.jdPgCat = [
+      { l: 'Auto', n: R.autoActief + (R.autoActief === 1 ? ' auto' : " auto's") + ' in gebruik', ib: eur(R.autoIb), btw: eur(R.autoBtw), heeftBtw: true },
+      { l: 'Motor', n: R.motor.km ? R.motor.km.toLocaleString('nl-NL') + ' km' : 'niet ingevuld', ib: eur(R.motor.ib), btw: eur(R.motor.btw), heeftBtw: true },
+      { l: 'Fiets', n: R.fietsen.filter(function (f) { return f.actief; }).length + ' in gebruik', ib: eur(R.fietsIb), btw: '', heeftBtw: false }
+    ];
+    out.jdTarPgTxt = T ? 'Btw-forfait ' + pct(aanv(T).btwAuto) + ' / ' + pct(aanv(T).btwAutoLaag) + ' · fiets ' + pct(T.fiets) + ' · motor-btw ' + pct(aanv(T).btwTarief) + ' (aan te passen in Beheer > Fiscale parameters)' : '';
     out.jdAutos = jd.vervoer.autos.map(function (x, i) {
       var r = R.autos[i];
       return { f: x, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs'], true),
@@ -241,7 +248,7 @@
     out.jdFietsAdd = function () { voegToe(app, 'fietsen', { aanschaf: '', van: '', tot: '', model: '', prijs: '' }, true); };
     out.jdFietsLeeg = !jd.vervoer.fietsen.length;
     var m = jd.nu.motor;
-    out.jdM = {}; ['zak', 'ww', 'priv', 'tarief', 'aanschaf', 'termijn', 'afschr', 'brandstof', 'mrb', 'onderhoud', 'verz'].forEach(function (k) { out.jdM[k] = m[k] === undefined ? (k === 'tarief' ? '21' : k === 'termijn' ? '5' : '') : m[k]; });
+    out.jdM = {}; ['zak', 'ww', 'priv', 'tarief', 'aanschaf', 'termijn', 'afschr', 'brandstof', 'mrb', 'onderhoud', 'verz'].forEach(function (k) { out.jdM[k] = m[k] === undefined ? (k === 'termijn' ? '5' : '') : m[k]; });
     out.jdMOn = {};
     Object.keys(out.jdM).forEach(function (k) { out.jdMOn[k] = function (ev) { var v = ev.target.value; zetJd(app, function (j) { var n = Object.assign({}, j.nu.motor); n[k] = v; j.nu = Object.assign({}, j.nu, { motor: n }); }); bewaar(app, 'motor'); }; });
     var heeftMotor = Object.keys(m).some(function (k) { return m[k] !== '' && m[k] !== undefined; });
@@ -346,14 +353,15 @@
     var jaren = Object.keys(P).map(Number).sort();
     var out = { fiscLaden: !s.jdP, fiscKlaar: !!s.jdP };
     var weerg = function (p, v) { if (v === undefined || v === null || v === '') return ''; return p.s === 'pct' ? String(Math.round(v * 100000) / 1000).replace('.', ',') : String(v); };
+    var stdVoor = function (y) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, fiets: 0.07 }, P[y] || {}); };
     out.fiscJaren = jaren.map(function (y) { return { l: String(y), cls: conc[y] ? 'fth r bewerkt' : 'fth r' }; });
     out.fiscGrid = 'grid-template-columns: minmax(240px, 1fr) 24px repeat(' + jaren.length + ', 130px)';
     var groep = '';
     out.fiscRijen = C.PARAMS.map(function (p) {
       var kop = p.g !== groep ? p.g : ''; groep = p.g;
-      return { kop: kop, heeftKop: !!kop, l: p.l, eenh: p.s === 'pct' ? '%' : '€',
+      return { kop: kop, heeftKop: !!kop, l: p.l, eenh: p.s === 'pct' ? '%' : p.s === 'jr' ? 'jr' : '€',
         cellen: jaren.map(function (y) {
-          var bron = conc[y] || P[y] || {};
+          var bron = conc[y] || stdVoor(y);
           return { v: conc[y] && conc[y].__raw && conc[y].__raw[p.k] !== undefined ? conc[y].__raw[p.k] : weerg(p, bron[p.k]),
             on: function (ev) { var raw = ev.target.value; app.setState(function (st) {
               var cc = Object.assign({}, st.jdPConcept || {}), cur = Object.assign({}, cc[y] || kopie(st.jdP[y] || {}));

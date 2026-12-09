@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209a">
-<script src="assets/thema.js?v=20261209a"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209b">
+<script src="assets/thema.js?v=20261209b"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1521,10 +1521,12 @@
 
       <sc-if value="{{jdTabPg}}" hint-placeholder-val="{{ false }}">
         <sc-if value="{{jdPgGeenTar}}" hint-placeholder-val="{{ false }}"><p class="jdmelding fout">{{jdTarTxt}}</p></sc-if>
-        <div class="jdtot">
-          <div><span>Privégebruik IB (bijtelling)</span><b>{{jdPgIb}}</b><small>{{jdPgIbDetail}}</small></div>
-          <div><span>Btw-correctie privégebruik</span><b>{{jdPgBtw}}</b><small>{{jdPgBtwDetail}}</small></div>
+        <div class="jdcat">
+          <span class="kh"></span><span class="kh r">Privégebruik IB</span><span class="kh r">Btw-correctie</span>
+          <sc-for list="{{jdPgCat}}" as="pc" hint-placeholder-count="3"><span><b>{{pc.l}}</b><small>{{pc.n}}</small></span><span class="r">{{pc.ib}}</span><span class="r">{{pc.btw}}</span></sc-for>
+          <span class="tot"><b>Totaal</b></span><span class="r tot"><b>{{jdPgIb}}</b></span><span class="r tot"><b>{{jdPgBtw}}</b></span>
         </div>
+        <span class="jdinfo">{{jdTarPgTxt}}</span>
 
         <div class="jdblok"><h3>Auto's</h3>
           <span class="jdinfo">Elke auto één keer registreren; hij blijft bij de klant voor alle jaren. Bij verkoop of vervanging de einddatum invullen en de nieuwe auto toevoegen.</span>
@@ -1552,6 +1554,7 @@
 
         <div class="jdblok"><h3>Motor {{jdJaar}}</h3>
           <sc-if value="{{jdMotorVerberg}}" hint-placeholder-val="{{ false }}"><div><button type="button" class="btn" onClick="{{jdMotorStart}}">Motor invullen voor {{jdJaar}}</button></div></sc-if>
+          <sc-if value="{{jdKopieer}}" hint-placeholder-val="{{ false }}"><div><button type="button" class="btn" onClick="{{jdMotorKopie}}">Motorgegevens van vorig jaar overnemen als startpunt</button></div></sc-if>
           <sc-if value="{{jdMotorToon}}" hint-placeholder-val="{{ true }}">
             <span class="jdinfo">Kilometers en kosten elk jaar opnieuw invullen.</span>
             <div class="jdgrid">
@@ -1565,7 +1568,7 @@
               <label class="jdveld"><span>Motorrijtuigenbelasting</span><input type="text" inputmode="decimal" value="{{jdM.mrb}}" onChange="{{jdMOn.mrb}}"></label>
               <label class="jdveld"><span>Reparatie, onderhoud, banden</span><input type="text" inputmode="decimal" value="{{jdM.onderhoud}}" onChange="{{jdMOn.onderhoud}}"></label>
               <label class="jdveld"><span>Verzekering</span><input type="text" inputmode="decimal" value="{{jdM.verz}}" onChange="{{jdMOn.verz}}"></label>
-              <label class="jdveld"><span>Btw-tarief %</span><input type="text" inputmode="decimal" value="{{jdM.tarief}}" onChange="{{jdMOn.tarief}}"></label>
+              <label class="jdveld"><span>Btw-tarief % (leeg = standaard)</span><input type="text" inputmode="decimal" value="{{jdM.tarief}}" onChange="{{jdMOn.tarief}}"></label>
             </div>
             <span class="jdres">{{jdMRes}}</span>
           </sc-if>
@@ -1616,11 +1619,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209a"></script>
-<script src="assets/xlsx.js?v=20261209a"></script>
-<script src="assets/jdcalc.js?v=20261209a"></script>
-<script src="assets/store.js?v=20261209a"></script>
-<script src="assets/jaardossier.js?v=20261209a"></script>
-<script src="assets/app.js?v=20261209a"></script>
+<script src="assets/runtime.js?v=20261209b"></script>
+<script src="assets/xlsx.js?v=20261209b"></script>
+<script src="assets/jdcalc.js?v=20261209b"></script>
+<script src="assets/store.js?v=20261209b"></script>
+<script src="assets/jaardossier.js?v=20261209b"></script>
+<script src="assets/app.js?v=20261209b"></script>
 </body>
 </html>

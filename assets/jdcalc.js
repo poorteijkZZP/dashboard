@@ -31,7 +31,11 @@
     { k: 'sa', l: 'Startersaftrek', s: 'eur', g: 'Ondernemersaftrek' },
     { k: 'aow', l: 'Factor ondernemersaftrek bij AOW-leeftijd', s: 'pct', g: 'Ondernemersaftrek' },
     { k: 'mkb', l: 'MKB-winstvrijstelling', s: 'pct', g: 'Ondernemersaftrek' },
-    { k: 'fiets', l: 'Bijtelling fiets', s: 'pct', g: 'Privégebruik' }
+    { k: 'btwAuto', l: 'Btw-forfait auto', s: 'pct', g: 'Privégebruik' },
+    { k: 'btwAutoLaag', l: 'Btw-forfait auto na overgangsperiode of zonder btw-aftrek', s: 'pct', g: 'Privégebruik' },
+    { k: 'btwAutoJaren', l: 'Laag btw-forfait vanaf jaar na ingebruikname +', s: 'jr', g: 'Privégebruik' },
+    { k: 'fiets', l: 'Bijtelling fiets', s: 'pct', g: 'Privégebruik' },
+    { k: 'btwTarief', l: 'Btw-tarief motor (standaard)', s: 'pct', g: 'Privégebruik' }
   ];
 
   // Startwaarden. 2026: uit de Excel Fiscale positie (tabblad Tarieven), gecontroleerd tegen Belastingdienst.
@@ -39,10 +43,10 @@
   var STANDAARD = {
     2025: { nagk: 0.2, drempel: 5700, kiaMin: 450, kiaGeen: 2900, kia1: 70602, kiaPct: 0.28, kiaVast: 19769, kia2: 130744, kiaAfb: 0.0756, kiaMax: 392230,
       desDrempel: 2800, mia1: 0.45, mia2: 0.36, mia3: 0.27, miaMin: 2500, miaMax: 151000000, eiaPct: 0.4, eiaMin: 2500, eiaMax: 151000000,
-      za: 2470, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07 },
+      za: 2470, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21 },
     2026: { nagk: 0.2, drempel: 5700, kiaMin: 450, kiaGeen: 2900, kia1: 71683, kiaPct: 0.28, kiaVast: 20072, kia2: 132746, kiaAfb: 0.0756, kiaMax: 398236,
       desDrempel: 2900, mia1: 0.45, mia2: 0.36, mia3: 0.27, miaMin: 2500, miaMax: 153000000, eiaPct: 0.4, eiaMin: 2500, eiaMax: 153000000,
-      za: 1200, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07 }
+      za: 1200, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21 }
   };
 
   function num(v) { if (v === null || v === undefined || v === '') return 0; var n = typeof v === 'number' ? v : parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; }
@@ -53,10 +57,12 @@
   function dag(iso) { if (leeg(iso)) return null; var p = String(iso).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; }
 
   // Tarieven voor een jaar: eigen jaar, anders het laatste eerdere jaar (zoals de Excel), anders niets
+  var PRIVE_STD = { btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, fiets: 0.07 };
+  function aanvullen(t) { var o = Object.assign({}, t); Object.keys(PRIVE_STD).forEach(function (k) { if (o[k] === undefined || o[k] === null || o[k] === '') o[k] = PRIVE_STD[k]; }); return o; }
   function tarieven(lijst, jaar) {
-    if (lijst[jaar]) return { t: lijst[jaar], jaar: jaar, eigen: true };
+    if (lijst[jaar]) return { t: aanvullen(lijst[jaar]), jaar: jaar, eigen: true };
     var eerder = Object.keys(lijst).map(Number).filter(function (y) { return y < jaar; }).sort(function (a, b) { return b - a; })[0];
-    return eerder ? { t: lijst[eerder], jaar: eerder, eigen: false } : null;
+    return eerder ? { t: aanvullen(lijst[eerder]), jaar: eerder, eigen: false } : null;
   }
 
   // ---- Investeringen (tabblad Investeringen, deel A)
@@ -146,9 +152,10 @@
   // ---- Privégebruik (Excel Privégebruik): auto's, motor, fietsen
   function periode(jaar) { var a = Date.UTC(jaar, 0, 1) / 864e5, b = Date.UTC(jaar, 11, 31) / 864e5; return { a: a, b: b, n: b - a + 1 }; }
 
-  function auto(x, jaar) {
+  function auto(x, jaar, T) {
+    T = aanvullen(T || {});
     var P = periode(jaar), van = dag(x.van), tot = dag(x.tot);
-    var forfait = (leeg(x.btwAftrek) || van === null) ? null : x.btwAftrek === 'Nee' ? 0.015 : (jaar > Number(String(x.van).slice(0, 4)) + 4 ? 0.015 : 0.027);
+    var forfait = (leeg(x.btwAftrek) || van === null) ? null : x.btwAftrek === 'Nee' ? T.btwAutoLaag : (jaar > Number(String(x.van).slice(0, 4)) + T.btwAutoJaren ? T.btwAutoLaag : T.btwAuto);
     var actief = van !== null && van <= P.b && (tot === null || tot >= P.a);
     var dagen = actief ? Math.min(tot === null ? P.b : tot, P.b) - Math.max(van, P.a) + 1 : 0;
     var cat = num(x.cat), bijtel = x.kmReg === 'Nee';
@@ -157,9 +164,9 @@
       ib: actief && bijtel ? rdown(dagen / P.n * cat * num(x.bijtel) / 100) : 0 };
   }
 
-  function motor(m) {
+  function motor(m, T) {
     m = m || {};
-    var t = leeg(m.tarief) ? 0.21 : num(m.tarief) / 100, termijn = leeg(m.termijn) ? 5 : num(m.termijn);
+    var t = leeg(m.tarief) ? aanvullen(T || {}).btwTarief : num(m.tarief) / 100, termijn = leeg(m.termijn) ? 5 : num(m.termijn);
     var km = num(m.zak) + num(m.ww) + num(m.priv);
     var btwAanschaf = rdown(num(m.aanschaf) * t), btwBrandstof = rdown(num(m.brandstof) * t), btwOnderhoud = rdown(num(m.onderhoud) * t);
     var kosten = rdown(num(m.afschr) + num(m.brandstof) + num(m.mrb) + num(m.onderhoud) + num(m.verz));
@@ -177,9 +184,9 @@
 
   function privegebruik(reg, motorInv, jaar, T) {
     reg = reg || {};
-    var A = (reg.autos || []).map(function (x) { return auto(x, jaar); });
+    var A = (reg.autos || []).map(function (x) { return auto(x, jaar, T); });
     var F = (reg.fietsen || []).map(function (x) { return fiets(x, jaar, T ? T.fiets : 0); });
-    var M = motor(motorInv);
+    var M = motor(motorInv, T);
     var o = { autos: A, fietsen: F, motor: M };
     o.autoIb = A.reduce(function (s, x) { return s + x.ib; }, 0);
     o.autoBtw = A.reduce(function (s, x) { return s + x.btw; }, 0);

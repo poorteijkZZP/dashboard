@@ -794,3 +794,11 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .fisctab .feenh{color:var(--tx-8e8e8e);padding:0}
 .fisctab input{min-height:30px;padding:2px 8px;margin:3px 6px;border:1px solid var(--ln-d0ccc6);border-radius:7px;text-align:right;background:var(--bg-fff8f1);color:var(--tx-2b2b2b);width:auto;min-width:0}
 @media (max-width: 900px){.jdfp{grid-template-columns:1fr}.jdspec{grid-template-columns:1fr}.jdtot{grid-template-columns:1fr}.jdcalc{position:static}.jdinv,.jddes{grid-template-columns:1fr 1fr}.jdtabel .kh{display:none}}
+
+.jdcat{display:grid;grid-template-columns:1fr 160px 160px;background:var(--bg-ffffff);border:1px solid var(--ln-e4e2df);border-radius:14px;overflow:hidden;font-size:14px}
+.jdcat>*{padding:10px 16px;border-top:1px solid var(--ln-f0eeeb);display:flex;flex-direction:column;justify-content:center}
+.jdcat .kh{border-top:0;font-size:12px;font-weight:700;color:var(--tx-8e8e8e);padding-bottom:6px}
+.jdcat .r{text-align:right;align-items:flex-end;font-variant-numeric:tabular-nums}
+.jdcat small{font-size:12px;color:var(--tx-8e8e8e)}
+.jdcat .tot{background:var(--bg-fff2e5);font-size:15px}
+.jdbody>*{flex-shrink:0}
