@@ -301,15 +301,15 @@
       var r = R.autos[i];
       var key = C.sleutelAuto(x, i), waarsch = [];
       if (r.geenPct) waarsch.push('Bijtellingspercentage ontbreekt: de bijtelling staat nu op € 0.');
-      if (r.elektrisch && r.actief && x.kmReg !== 'Ja') waarsch.push('Elektrische auto: het lagere percentage geldt maar tot een maximum cataloguswaarde, daarboven geldt het gewone percentage. Vul zo nodig een gemengd percentage in.');
+      if (r.elektrisch && r.actief && x.kmReg !== 'Ja' && !r.split) waarsch.push('Elektrische auto: het verlaagde percentage geldt maar tot een maximum cataloguswaarde. Vul hieronder de drempel en het verlaagde percentage in; het deel daarboven valt onder het gewone bijtellingspercentage.');
       if (r.beperkt) waarsch.push('Bijtelling beperkt tot de autokosten: berekend ' + eur(r.ibVoorMax) + ', toegepast ' + eur(r.ib) + '.');
-      return { f: x, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs'], true),
+      return { f: x, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs', 'evDrempel', 'evPct'], true), isEv: x.brandstof === 'Elektrisch',
         del: function () { verwijder(app, 'autos', i, true); }, kmJa: x.kmReg === 'Ja',
         kosten: AK[key] === undefined ? '' : AK[key], kostenToon: r.actief && x.kmReg !== 'Ja',
         kostenOn: function (ev) { var v = ev.target.value; zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), a = Object.assign({}, f.autokosten || {}); if (String(v).trim() === '') delete a[key]; else a[key] = v; f.autokosten = a; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); },
         waarsch: waarsch.map(function (w) { return { t: w }; }), heeftWaarsch: waarsch.length > 0,
         res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · km-registratie of verklaring: geen bijtelling of btw-forfait' :
-          r.dagen + ' dagen · btw-forfait ' + (r.forfait === null ? '?' : pct(r.forfait)) + ' · btw ' + eur(r.btw) + ' · bijtelling IB ' + eur(r.ib),
+          r.dagen + ' dagen · btw-forfait ' + (r.forfait === null ? '?' : pct(r.forfait)) + ' · btw ' + eur(r.btw) + ' · bijtelling IB ' + eur(r.ib) + (r.split ? ' (' + (x.evPct || '') + '% tot ' + eur(C.num(x.evDrempel)) + ', ' + (x.bijtel || '') + '% daarboven)' : ''),
         resCls: r.actief ? 'jdres' : 'jdres uit' };
     });
     out.jdAutoAdd = function () { voegToe(app, 'autos', { kenteken: '', model: '', cat: '', brandstof: 'Brandstof', btwAftrek: 'Ja', van: '', tot: '', vrij: '0', bijtel: '', kmReg: 'Nee', bewijs: '' }, true); };
@@ -456,7 +456,7 @@
       h.regel('Totaal', [[eur(R.ib), 455], [eur(R.btw), h.B]], 2);
       h.tabel("Auto's in gebruik in " + jd.jaar, ['Kenteken', 'Merk en model', 'Catalogus', 'Dagen', 'Btw-forfait', 'Btw', 'Bijtelling', 'IB'],
         [h.X, 115, -265, -300, -350, -405, -455, -h.B],
-        O.autos.map(function (o) { var km = o.x.kmReg === 'Ja'; return [o.x.kenteken || '', o.x.model || '', eur(C.num(o.x.cat)), o.r.dagen, km ? 'km-reg.' : (o.r.forfait === null ? '?' : pct(o.r.forfait)), eur(o.r.btw), km ? 'km-reg.' : (o.x.bijtel || '') + '%', eur(o.r.ib)]; }));
+        O.autos.map(function (o) { var km = o.x.kmReg === 'Ja'; return [o.x.kenteken || '', o.x.model || '', eur(C.num(o.x.cat)), o.r.dagen, km ? 'km-reg.' : (o.r.forfait === null ? '?' : pct(o.r.forfait)), eur(o.r.btw), km ? 'km-reg.' : (o.r.split ? (o.x.evPct || '') + '/' + (o.x.bijtel || '') + '%' : (o.x.bijtel || '') + '%'), eur(o.r.ib)]; }));
       if (R.motor.km || R.motor.kosten) {
         h.kop('Motor ' + jd.jaar);
         h.info('Kilometers', 'zakelijk ' + C.num(m.zak).toLocaleString('nl-NL') + ', woon-werk ' + C.num(m.ww).toLocaleString('nl-NL') + ', privé ' + C.num(m.priv).toLocaleString('nl-NL') + ' (totaal ' + R.motor.km.toLocaleString('nl-NL') + ')');
@@ -492,8 +492,8 @@
     var jd = app.state.jd, m = jd.nu.motor || {}, A = aanv(T || {});
     var over = [['Privégebruik ' + jd.jaar + ' · ' + jd.naam, 'Privégebruik IB', 'Btw-correctie'], ['Auto', R.autoIb, R.autoBtw], ['Motor', R.motor.ib, R.motor.btw], ['Fiets', R.fietsIb, ''], ['Totaal', R.ib, R.btw], [],
       ['Btw-forfait auto', A.btwAuto], ['Btw-forfait laag', A.btwAutoLaag], ['Bijtelling fiets', T ? T.fiets : ''], ['Gemaakt', new Date().toLocaleDateString('nl-NL') + ' door ' + wie(app)]];
-    var autos = [['Kenteken', 'Merk en model', 'Cataloguswaarde', 'Brandstof', 'Btw-aftrek', 'Ingebruikname', 'Einddatum', 'Vrijgestelde omzet %', 'Bijtelling %', 'Km-registratie', 'Actief in ' + jd.jaar, 'Dagen', 'Btw-forfait', 'Btw-correctie', 'Bijtelling IB']]
-      .concat(jd.vervoer.autos.map(function (x, i) { var r = R.autos[i]; return [x.kenteken || '', x.model || '', C.num(x.cat), x.brandstof || '', x.btwAftrek || '', x.van || '', x.tot || '', C.num(x.vrij), C.num(x.bijtel), x.kmReg || '', r.actief ? 'Ja' : 'Nee', r.dagen, r.forfait === null ? '' : r.forfait, r.btw, r.ib]; }));
+    var autos = [['Kenteken', 'Merk en model', 'Cataloguswaarde', 'Brandstof', 'Btw-aftrek', 'Ingebruikname', 'Einddatum', 'Vrijgestelde omzet %', 'Bijtelling %', 'Drempel verlaagd %', 'Verlaagd %', 'Km-registratie', 'Actief in ' + jd.jaar, 'Dagen', 'Btw-forfait', 'Btw-correctie', 'Bijtelling IB']]
+      .concat(jd.vervoer.autos.map(function (x, i) { var r = R.autos[i]; return [x.kenteken || '', x.model || '', C.num(x.cat), x.brandstof || '', x.btwAftrek || '', x.van || '', x.tot || '', C.num(x.vrij), C.num(x.bijtel), x.evDrempel ? C.num(x.evDrempel) : '', x.evPct ? C.num(x.evPct) : '', x.kmReg || '', r.actief ? 'Ja' : 'Nee', r.dagen, r.forfait === null ? '' : r.forfait, r.btw, r.ib]; }));
     var motor = [['Motor ' + jd.jaar, 'Waarde'], ['Zakelijke km', C.num(m.zak)], ['Woon-werk km', C.num(m.ww)], ['Privé km', C.num(m.priv)], ['Aanschaf in dit jaar', C.num(m.aanschaf)], ['Afschrijvingstermijn', C.num(m.termijn) || 5],
       ['Afschrijvingskosten', C.num(m.afschr)], ['Brandstof', C.num(m.brandstof)], ['Motorrijtuigenbelasting', C.num(m.mrb)], ['Reparatie, onderhoud, banden', C.num(m.onderhoud)], ['Verzekering', C.num(m.verz)],
       ['Totale kosten', R.motor.kosten], ['Privégebruik IB', R.motor.ib], ['Btw-correctie', R.motor.btw]];

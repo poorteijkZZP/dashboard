@@ -161,10 +161,13 @@
     var actief = van !== null && van <= P.b && (tot === null || tot >= P.a);
     var dagen = actief ? Math.min(tot === null ? P.b : tot, P.b) - Math.max(van, P.a) + 1 : 0;
     var cat = num(x.cat), bijtel = x.kmReg === 'Nee';
-    var ib = actief && bijtel ? rdown(dagen / P.n * cat * num(x.bijtel) / 100) : 0;
+    // Elektrische auto met verlaagd percentage tot een drempel: deel tot de drempel tegen het verlaagde %, de rest tegen het gewone %
+    var split = !leeg(x.evDrempel) && !leeg(x.evPct) && num(x.evDrempel) > 0;
+    var grondslag = split ? Math.min(cat, num(x.evDrempel)) * num(x.evPct) / 100 + Math.max(0, cat - num(x.evDrempel)) * num(x.bijtel) / 100 : cat * num(x.bijtel) / 100;
+    var ib = actief && bijtel ? rdown(dagen / P.n * grondslag) : 0;
     var heeftKosten = kosten !== undefined && kosten !== null && String(kosten).trim() !== '';
     var o = { forfait: forfait, actief: actief, dagen: dagen, ibVoorMax: ib, beperkt: heeftKosten && ib > num(kosten), ib: heeftKosten ? Math.min(ib, Math.max(0, rdown(num(kosten)))) : ib,
-      geenPct: actief && bijtel && leeg(x.bijtel), elektrisch: x.brandstof === 'Elektrisch',
+      geenPct: actief && bijtel && leeg(x.bijtel), elektrisch: x.brandstof === 'Elektrisch', split: split,
       btw: actief && bijtel && forfait !== null ? rdown(dagen / P.n * cat * forfait * (1 - num(x.vrij) / 100)) : 0 };
     return o;
   }

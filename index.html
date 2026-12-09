@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209l">
-<script src="assets/thema.js?v=20261209l"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209m">
+<script src="assets/thema.js?v=20261209m"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1554,9 +1554,10 @@
                 <label class="jdveld"><span>Datum ingebruikname</span><input type="date" value="{{au.f.van}}" onChange="{{au.on.van}}"></label>
                 <label class="jdveld"><span>Einddatum (leeg = actief)</span><input type="date" value="{{au.f.tot}}" onChange="{{au.on.tot}}"></label>
                 <label class="jdveld"><span>Vrijgestelde omzet %</span><input type="text" inputmode="decimal" value="{{au.f.vrij}}" onChange="{{au.on.vrij}}"></label>
-                <label class="jdveld"><span>Bijtelling IB %</span><input type="text" inputmode="decimal" value="{{au.f.bijtel}}" onChange="{{au.on.bijtel}}"></label>
+                <label class="jdveld"><span>Bijtelling IB % (gewoon)</span><input type="text" inputmode="decimal" value="{{au.f.bijtel}}" onChange="{{au.on.bijtel}}"></label>
                 <label class="jdveld"><span>Km-registratie / verklaring?</span><select value="{{au.f.kmReg}}" onChange="{{au.on.kmReg}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select></label>
                 <sc-if value="{{au.kmJa}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Bewijs</span><select value="{{au.f.bewijs}}" onChange="{{au.on.bewijs}}"><option value="">Kies</option><option value="KM">Km-registratie</option><option value="Verklaring">Verklaring</option></select></label></sc-if>
+                <sc-if value="{{au.isEv}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Elektrisch: verlaagd % tot cataloguswaarde</span><input type="text" inputmode="decimal" placeholder="bijv. 30000" value="{{au.f.evDrempel}}" onChange="{{au.on.evDrempel}}"></label><label class="jdveld"><span>Elektrisch: verlaagd bijtelling %</span><input type="text" inputmode="decimal" placeholder="bijv. 18" value="{{au.f.evPct}}" onChange="{{au.on.evPct}}"></label></sc-if>
                 <sc-if value="{{au.kostenToon}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Autokosten {{jdJaar}} ten laste van de winst</span><input type="text" inputmode="decimal" placeholder="leeg = geen maximum" value="{{au.kosten}}" onChange="{{au.kostenOn}}"></label></sc-if>
               </div>
               <sc-for list="{{au.waarsch}}" as="aw" hint-placeholder-count="0"><span class="jdmelding">{{aw.t}}</span></sc-for>
@@ -1633,11 +1634,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209l"></script>
-<script src="assets/xlsx.js?v=20261209l"></script>
-<script src="assets/jdcalc.js?v=20261209l"></script>
-<script src="assets/store.js?v=20261209l"></script>
-<script src="assets/jaardossier.js?v=20261209l"></script>
-<script src="assets/app.js?v=20261209l"></script>
+<script src="assets/runtime.js?v=20261209m"></script>
+<script src="assets/xlsx.js?v=20261209m"></script>
+<script src="assets/jdcalc.js?v=20261209m"></script>
+<script src="assets/store.js?v=20261209m"></script>
+<script src="assets/jaardossier.js?v=20261209m"></script>
+<script src="assets/app.js?v=20261209m"></script>
 </body>
 </html>
