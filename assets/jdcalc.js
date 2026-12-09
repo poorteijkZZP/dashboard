@@ -153,16 +153,20 @@
   // ---- Privégebruik (Excel Privégebruik): auto's, motor, fietsen
   function periode(jaar) { var a = Date.UTC(jaar, 0, 1) / 864e5, b = Date.UTC(jaar, 11, 31) / 864e5; return { a: a, b: b, n: b - a + 1 }; }
 
-  function auto(x, jaar, T) {
+  // kosten: autokosten ten laste van de winst in dit jaar (optioneel); de bijtelling IB is niet hoger dan die kosten
+  function auto(x, jaar, T, kosten) {
     T = aanvullen(T || {});
     var P = periode(jaar), van = dag(x.van), tot = dag(x.tot);
     var forfait = (leeg(x.btwAftrek) || van === null) ? null : x.btwAftrek === 'Nee' ? T.btwAutoLaag : (jaar > Number(String(x.van).slice(0, 4)) + T.btwAutoJaren ? T.btwAutoLaag : T.btwAuto);
     var actief = van !== null && van <= P.b && (tot === null || tot >= P.a);
     var dagen = actief ? Math.min(tot === null ? P.b : tot, P.b) - Math.max(van, P.a) + 1 : 0;
     var cat = num(x.cat), bijtel = x.kmReg === 'Nee';
-    return { forfait: forfait, actief: actief, dagen: dagen,
-      btw: actief && bijtel && forfait !== null ? rdown(dagen / P.n * cat * forfait * (1 - num(x.vrij) / 100)) : 0,
-      ib: actief && bijtel ? rdown(dagen / P.n * cat * num(x.bijtel) / 100) : 0 };
+    var ib = actief && bijtel ? rdown(dagen / P.n * cat * num(x.bijtel) / 100) : 0;
+    var heeftKosten = kosten !== undefined && kosten !== null && String(kosten).trim() !== '';
+    var o = { forfait: forfait, actief: actief, dagen: dagen, ibVoorMax: ib, beperkt: heeftKosten && ib > num(kosten), ib: heeftKosten ? Math.min(ib, Math.max(0, rdown(num(kosten)))) : ib,
+      geenPct: actief && bijtel && leeg(x.bijtel), elektrisch: x.brandstof === 'Elektrisch',
+      btw: actief && bijtel && forfait !== null ? rdown(dagen / P.n * cat * forfait * (1 - num(x.vrij) / 100)) : 0 };
+    return o;
   }
 
   function motor(m, T) {
@@ -183,9 +187,11 @@
     return { actief: actief, dagen: dagen, ib: actief ? rdown(num(x.prijs) / P.n * dagen * (pct || 0)) : 0 };
   }
 
-  function privegebruik(reg, motorInv, jaar, T) {
+  function sleutelAuto(x, i) { return (x.kenteken && String(x.kenteken).trim()) ? String(x.kenteken).trim().toUpperCase() : '#' + i; }
+  function privegebruik(reg, motorInv, jaar, T, autokosten) {
     reg = reg || {};
-    var A = (reg.autos || []).map(function (x) { return auto(x, jaar, T); });
+    autokosten = autokosten || {};
+    var A = (reg.autos || []).map(function (x, i) { return auto(x, jaar, T, autokosten[sleutelAuto(x, i)]); });
     var F = (reg.fietsen || []).map(function (x) { return fiets(x, jaar, T ? T.fiets : 0); });
     var M = motor(motorInv, T);
     var o = { autos: A, fietsen: F, motor: M };
@@ -199,6 +205,6 @@
   }
 
   var JDCALC = { PARAMS: PARAMS, STANDAARD: STANDAARD, tarieven: tarieven, investeringen: investeringen, desinvesteringen: desinvesteringen,
-    fiscalePositie: fiscalePositie, auto: auto, motor: motor, fiets: fiets, privegebruik: privegebruik, num: num };
+    fiscalePositie: fiscalePositie, auto: auto, sleutelAuto: sleutelAuto, motor: motor, fiets: fiets, privegebruik: privegebruik, num: num };
   if (typeof module !== 'undefined' && module.exports) module.exports = JDCALC; else root.JDCALC = JDCALC;
 })(this);

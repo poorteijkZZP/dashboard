@@ -118,7 +118,7 @@ function bDue(c, q) {
   return lopend(c) && !btwNa(c, q) && !c.btw[q] && !wk(c, 'btw' + (q + 1)) && kwartaalVoorbij(q) && !bLate(c, q);
 }
 function heeftWacht(c) { if (!lopend(c) || !c.wacht) return false; for (var k in c.wacht) if (c.wacht[k]) return true; return false; }
-var WLBL = { cq1:'controle Q1', cq2:'controle Q2', cq3:'controle Q3', c25:'controle jaar', jw25:'jaarwerk', fp25:'fiscale positie', ib25:'IB' };
+var WLBL = { cq1:'controle Q1', cq2:'controle Q2', cq3:'controle Q3', c25:'controle V&W', jw25:'jaarwerk', fp25:'fiscale positie', ib25:'IB' };
 function wachtLabels(c) { var out = []; Object.keys(WLBL).forEach(function (k) { if (wk(c, k) && !c[k]) out.push(WLBL[k]); }); for (var i = 0; i < 12; i++) if (wk(c, 'm' + (i + 1)) && !c.months[i]) out.push(MONTHS[i]); if (BTWM && c.btwMaand) { for (var j = 0; j < 12; j++) if (bmWacht(c, j) && !bmNa(c, j)) out.push('Btw ' + MONTHS[j]); } else for (var q = 0; q < 4; q++) if (wk(c, 'btw' + (q + 1)) && !c.btw[q]) out.push('Btw Q' + (q + 1)); return out; }
 function lateLabels(c) { var out = []; for (var i = 0; i < 12; i++) if (mLate(c, i)) out.push(c.freq === 'kwartaal' ? 'Q' + (Math.floor(i / 3) + 1) : MONTHS[i]); return out; }
 function btwOpenNu(c) { for (var q = 0; q < 4; q++) if (bLate(c, q) || bDue(c, q)) return true; return false; }
@@ -195,7 +195,7 @@ function getFilters() { return [
   { id:'gestopt', label:'Gestopt (archief)', kpi:'Gestopt', sub:'archief', f:function (c) { return c.status === 'Gestopt'; } }
 ]; }
 
-function emptySf() { return { status:'lopend', admin:'alle', bank:'alle', freq:'alle', btw3:'alle', achter:'alle', jw:'alle', ib:'alle', ctrl:'alle', up:'alle', kenm:[], kenmMode:'alle', regime:'alle', rechtsvorm:'alle', review:'alle', wacht:'alle' }; }
+function emptySf() { return { status:'lopend', admin:'alle', bank:'alle', freq:'alle', btw3:'alle', achter:'alle', jw:'alle', fp:'alle', ib:'alle', ctrl:'alle', up:'alle', kenm:[], kenmMode:'alle', regime:'alle', rechtsvorm:'alle', review:'alle', wacht:'alle' }; }
 var KENMSEL = [['pers','Personenauto'],['best','Bestelauto'],['bestZonder','Bestelauto zonder UZGB'],['km','KM-registratie'],['uzgb','Verklaring UZGB'],['kmuzgb','KM/UZGB nog splitsen'],['motor','Motor'],['fiets','Fiets'],['pandKoop','Pand (koop)'],['pandHuur','Pand (huur)'],['btwMaand','Btw per maand']];
 function kenmHeeft(c, k) {
   if (k === 'bestZonder') return !!(c.best && !c.uzgb);
@@ -217,6 +217,8 @@ function sfMatch(c, f) {
   if (f.achter === 'nee' && isAchter(c)) return false;
   if (f.jw === 'open' && !jwOpen(c)) return false;
   if (f.jw === 'klaar' && !c.jw25) return false;
+  if (f.fp === 'open' && !(c.fp25 !== null && c.fp25 !== undefined && !c.fp25 && !c.j25na)) return false;
+  if (f.fp === 'klaar' && !c.fp25) return false;
   if (f.ib === 'open' && !ibOpen(c)) return false;
   if (f.ib === 'klaar' && !c.ib25) return false;
   var ks = Array.isArray(f.kenm) ? f.kenm : (f.kenm && f.kenm !== 'alle' ? [f.kenm] : []);
@@ -816,7 +818,7 @@ class Component extends DCLogic {
           btw:{ on:bon, na:bna, cls:tog(bon, bna, blate, bdue, bw), sub: maandBtw && !bon ? bfr : sub(bon, bna, blate, bdue, bw), toggle:function () { if (!bna) self.toggle(c, 'btw', qi, 'Btw Q' + (qi + 1)); } },
           hasCtrl: !!ctrl, ctrl: ctrl || { l:'', on:false, cls:'tog', sub:'', toggle:function () {} } };
       });
-      var year = [['c25','Controle ' + vj()],['jw25','Jaarwerk ' + vj()],['ib25','IB ' + vj()]].map(function (p) {
+      var year = [['c25','Controle V&W ' + vj()],['jw25','Jaarwerk ' + vj()],['fp25','Fiscale positie ' + vj()],['ib25','IB ' + vj()]].map(function (p) {
         var on = !!c[p[0]], na = c.j25na || c[p[0]] === null;
         return { l:p[1], on:on, na:na, cls:tog(on, na, false, false) + ' wide', sub:sub(on, na, false, false), toggle:function () { if (!na) self.toggle(c, p[0], 0, p[1]); } };
       });
@@ -881,7 +883,7 @@ class Component extends DCLogic {
       var ownSaved = s.ownNotes[c.id] || '', ownDraft = s.ownDraft[c.id] !== undefined ? s.ownDraft[c.id] : ownSaved;
       d = {
         snel:snel, blokken:[0,1,2,3].map(function (qi) { var b = blok(c, qi); b.cls = qi === WQ ? 'qb cur' : 'qb'; if (qi === 0) b.tiles = [{ isGap:true, isTile:false, isSep:false }, { isSep:true, isTile:false, verborgen:true }].concat(b.tiles); return b; }),
-        jaarTegels:[tegel(c, 'c25', 0, 'controle', 'Controle ' + vj()), tegel(c, 'jw25', 0, 'jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
+        jaarTegels:[tegel(c, 'c25', 0, 'controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'fp25', 0, 'fiscale positie', 'Fiscale positie ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
         ownDraft: ownDraft, ownInfo: s.ownDraft[c.id] !== undefined && s.ownDraft[c.id] !== ownSaved ? 'Niet opgeslagen' : (ownSaved ? 'Alleen voor jou zichtbaar' : ''),
         ownBtnCls: s.ownDraft[c.id] !== undefined && s.ownDraft[c.id] !== ownSaved ? 'btn primary' : 'btn',
         gegevens2: alleKenm, secties:secties,
@@ -951,8 +953,9 @@ class Component extends DCLogic {
     var ctrlKeys = []; for (var cq = 1; cq <= WQ; cq++) ctrlKeys.push(CTRL[cq - 1]);
     var wCtrl = [];
     ctrlKeys.forEach(function (k, n) { wCtrl = wCtrl.concat(lijstVeld(k, 'Controle\nQ' + (n + 1), 'Controle Q' + (n + 1))); });
-    var wC25 = lijstVeld('c25', 'controle', 'Controle ' + vj());
+    var wC25 = lijstVeld('c25', 'controle', 'Controle V&W ' + vj());
     var wJw = lijstVeld('jw25', 'jaarwerk', 'Jaarwerk ' + vj());
+    var wFp = lijstVeld('fp25', 'fiscale\npositie', 'Fiscale positie ' + vj());
     var wIb = lijstVeld('ib25', 'IB', 'IB-aangifte ' + vj());
     wBtw.forEach(function (x) { if (!x.menu) x.menu = function (ev) { ev.preventDefault(); }; });
     var mePlain = STORE.live ? (s.me ? s.me.naam : '') : role;
@@ -967,9 +970,10 @@ class Component extends DCLogic {
       sectie('achter', '1. Administratie verwerken', 'achterstand ' + peilLabel(), wAchter, 'Alles verwerkt ' + peilLabel() + '.', vl(wAchter.length, mijn.length)),
       sectie('ctrl', '2. Kwartaalcontrole', ctrlKeys.length ? 'controle t/m Q' + WQ + ' nog open' : 'nog geen kwartaal om te controleren', wCtrl, 'Alle kwartaalcontroles zijn gedaan.', vl(wCtrl.length, nCtrlTot)),
       sectie('btw', '3. Btw-aangiften', 'periode voorbij, op deadline gesorteerd', wBtw, 'Geen openstaande btw-aangiften.', vl(Object.keys(btwKl).length, telToep(function (c) { return c.regime === 'Normaal'; }))),
-      sectie('c25', '4. Controle ' + vj(), 'jaarcontrole nog open', wC25, 'Alle jaarcontroles zijn gedaan.', vl(wC25.length, telToep(function (c) { return veldToep(c, 'c25'); }))),
+      sectie('c25', '4. Controle V&W ' + vj(), 'controle verlies- en winstrekening nog open', wC25, 'Alle jaarcontroles zijn gedaan.', vl(wC25.length, telToep(function (c) { return veldToep(c, 'c25'); }))),
       sectie('jw', '5. Jaarwerk ' + vj(), 'jaarrekening nog open', wJw, 'Alle jaarrekeningen zijn klaar.', vl(wJw.length, telToep(function (c) { return veldToep(c, 'jw25'); }))),
-      sectie('ib', '6. IB-aangifte ' + vj(), 'aangifte nog open', wIb, 'Alle IB-aangiften zijn gedaan.', vl(wIb.length, telToep(function (c) { return veldToep(c, 'ib25'); }))),
+      sectie('fp', '6. Fiscale positie ' + vj(), 'fiscale positie nog open', wFp, 'Alle fiscale posities zijn klaar.', vl(wFp.length, telToep(function (c) { return veldToep(c, 'fp25'); }))),
+      sectie('ib', '7. IB-aangifte ' + vj(), 'aangifte nog open', wIb, 'Alle IB-aangiften zijn gedaan.', vl(wIb.length, telToep(function (c) { return veldToep(c, 'ib25'); }))),
       sectie('wacht', 'Wacht op klant', 'stukken nog niet aangeleverd', wWacht, 'Bij niemand wachten we op stukken.', vl(wWacht.length, mijn.length), { l:'Herinnering mailen (BCC)', href: mailtoLink(wachtMails, herinnering.s, herinnering.b), t: wachtMails.length + ' e-mailadressen' })
     ];
     werkSecties[werkSecties.length - 1].vt = 'klanten';
@@ -978,13 +982,13 @@ class Component extends DCLogic {
     // Van Vandaag naar het juiste overzicht voor een collega (of iedereen)
     var naarPost = function (admin, kolom) {
       var a = admin && admin !== 'alle' ? admin : 'alle';
-      var jw = { c25R:'ctrl', jwR:'jw', ibR:'ib' }[kolom];
+      var jw = { c25R:'ctrl', jwR:'jw', fpR:'fp', ibR:'ib' }[kolom];
       if (jw) { self.setState({ page:'jaarwerk', sel:null, jwWie:a, jwF:jw }); return; }
       var f = { n:['alles', ''], ctrlR:['ctrl', ''], adm:['achter', ''], btwR:['alles', 'btw' + WQ], rond:['alles', 'nietrond'], wacht:['wacht', ''] }[kolom] || ['alles', ''];
       self.setState({ page:'klanten', sel:null, scope:'alle', adminF:a, bankF:'alle', q:'', filter:f[0], openF:f[1] });
       try { window.scrollTo(0, 0); } catch (e) {}
     };
-    var teamM = [['n','Klanten'],['ctrlR', WQ > 0 ? 'Controle Q' + WQ : 'Controle'],['adm','Administratie ' + peilLabel()],['btwR','Btw Q' + (WQ + 1)],['rond','Q' + (WQ + 1) + ' rond'],['c25R','Controle V&W ' + vj()],['jwR','Jaarwerk ' + vj()],['ibR','IB ' + vj()],['wacht','Wacht op klant']];
+    var teamM = [['n','Klanten'],['ctrlR', WQ > 0 ? 'Controle Q' + WQ : 'Controle'],['adm','Administratie ' + peilLabel()],['btwR','Btw Q' + (WQ + 1)],['rond','Q' + (WQ + 1) + ' rond'],['c25R','Controle V&W ' + vj()],['jwR','Jaarwerk ' + vj()],['fpR','Fiscale positie ' + vj()],['ibR','IB ' + vj()],['wacht','Wacht op klant']];
     var teamRaw = ADMINS.map(function (a) {
       var kl = all.filter(function (c) { return lopend(c) && c.admin === a; });
       var cnt = function (f) { return kl.filter(f).length; };
@@ -993,7 +997,7 @@ class Component extends DCLogic {
       return { adm:[kl.length - cnt(isAchter), kl.length],
         ctrlR: WQ > 0 ? vk(CTRL[WQ - 1]) : [0, 0],
         btwR: deel(function (c) { return !btwNa(c, WQ); }, function (c) { return bOn(c, WQ); }),
-        c25R: vk('c25'), jwR: vk('jw25'), ibR: vk('ib25'),
+        c25R: vk('c25'), jwR: vk('jw25'), fpR: vk('fp25'), ibR: vk('ib25'),
         rond:cnt(function (c) { return kwRond(c, WQ); }), ctrl:cnt(function (c) { return ctrlKeys.some(function (k) { return veldOpen(c, k); }); }), c25:cnt(function (c) { return veldOpen(c, 'c25'); }), a:a, n:kl.length, achter:cnt(isAchter), btwLaat:cnt(function (c) { return [0,1,2,3].some(function (q) { return bLate(c, q); }); }), btwNu:cnt(function (c) { return [0,1,2,3].some(function (q) { return bDue(c, q); }); }), wacht:cnt(heeftWacht), jw:cnt(function (c) { return veldOpen(c, 'jw25'); }), ib:cnt(function (c) { return veldOpen(c, 'ib25'); }) };
     });
     var ringBlok = (function () {
@@ -1034,14 +1038,14 @@ class Component extends DCLogic {
       downloadXlsx('Werkvoorraad ' + (wie === 'alle' ? 'iedereen' : wie) + ' ' + vandaagIso() + '.xlsx', sh);
     };
     var exportKlanten = function () {
-      var kop = ['Klant','Status','Verwerking','Administrateur','Bank'].concat(MONTHS).concat(['Btw-aangifte','Btw Q1','Btw Q2','Btw Q3','Btw Q4']).concat(['Controle t/m Q2','Controle t/m Q3','Controle ' + vj(),'Jaarwerk ' + vj(),'IB ' + vj(),'Achterstand','Wacht op klant','Kenmerken','Pakket','Facturen per jaar','Rechtsvorm','Boekhoudpakket','E-mailadres','Voornaam','Achternaam','Btw-nummer','Bijzonderheden','Teamnotities']);
+      var kop = ['Klant','Status','Verwerking','Administrateur','Bank'].concat(MONTHS).concat(['Btw-aangifte','Btw Q1','Btw Q2','Btw Q3','Btw Q4']).concat(['Controle t/m Q2','Controle t/m Q3','Controle V&W ' + vj(),'Jaarwerk ' + vj(),'Fiscale positie ' + vj(),'IB ' + vj(),'Achterstand','Wacht op klant','Kenmerken','Pakket','Facturen per jaar','Rechtsvorm','Boekhoudpakket','E-mailadres','Voornaam','Achternaam','Btw-nummer','Bijzonderheden','Teamnotities']);
       var yn = function (v) { return v === null ? 'n.v.t.' : v ? 'Gedaan' : 'Open'; };
       var rijen = list.map(function (c) {
         return [c.naam, c.status, c.freq === 'kwartaal' ? 'Per kwartaal' : 'Per maand', c.admin, c.bank]
           .concat(c.months.map(function (d, i) { return stTekst(d, mNa(c, i), wk(c, 'm' + (i + 1)), mLate(c, i)); }))
           .concat([c.regime !== 'Normaal' ? 'Geen' : c.btwMaand ? 'Per maand' : 'Per kwartaal'])
           .concat([0,1,2,3].map(function (q) { return stTekst(bOn(c, q), btwNa(c, q), bWacht(c, q), bLate(c, q)); }))
-          .concat([yn(c.cq2), yn(c.cq3), yn(c.c25), yn(c.jw25), yn(c.ib25), isAchter(c) ? 'Ja' : 'Nee', heeftWacht(c) ? wachtLabels(c).join(', ') : '',
+          .concat([yn(c.cq2), yn(c.cq3), yn(c.c25), yn(c.jw25), yn(c.fp25 === undefined ? null : c.fp25), yn(c.ib25), isAchter(c) ? 'Ja' : 'Nee', heeftWacht(c) ? wachtLabels(c).join(', ') : '',
             kenmList(c).map(function (k) { return k.l; }).join(', '), c.pakket, c.facturen === '' ? '' : Number(c.facturen), c.rechtsvorm, c.software, c.email, c.voornaam, c.achternaam, c.btwnr, c.bijz, c.notities]);
       });
       downloadXlsx('Klanten ' + slug(viewTitleTxt) + ' ' + JAAR + ' ' + vandaagIso() + '.xlsx', [{ name:'Klanten ' + JAAR, rows:[kop].concat(rijen) }]);
@@ -1062,7 +1066,7 @@ class Component extends DCLogic {
       return { l:x[1], v:t.klaar + ' van ' + t.tot, pct:pct + '%', bar:'width: ' + pct + '%' };
     });
     var jwRows = jwLijst.map(function (c) {
-      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spGeen: !JDUI.spHeeft(self, c), spTitel: JDUI.spHeeft(self, c) ? 'Jaardossier ' + vj() + ' op SharePoint' : 'Nog geen SharePoint-adres: vul het in op het klantscherm, tabblad Jaardossier', fisc:function () { JDUI.open(self, c, vj(), 'fp'); }, prive:function () { JDUI.open(self, c, vj(), 'pg'); },
+      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spGeen: !JDUI.spHeeft(self, c), spTitel: JDUI.spHeeft(self, c) ? 'Jaardossier ' + vj() + ' op SharePoint' : 'Nog geen SharePoint-adres: vul het in op het klantscherm, tabblad Jaardossier', fisc:function () { JDUI.open(self, c, vj(), 'fp'); }, fpMark: JDUI.fpMarker(self, c), prive:function () { JDUI.open(self, c, vj(), 'pg'); },
         tiles:[tegel(c, 'c25', 0, 'Controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'fp25', 0, 'Fiscale positie', 'Fiscale positie ' + vj())], tileIb:[tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
         status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '' };
     });
@@ -1071,7 +1075,7 @@ class Component extends DCLogic {
       var st = function (c, k) { var v = c[k]; if (v === null || v === undefined || c.j25na) return 'n.v.t.'; return v ? 'Gedaan' : wk(c, k) ? 'Wacht op klant' : 'Open'; };
       var naamF = { open:'nog open', klaar:'klaar', alles:'alle klanten', ctrl:'controle open', jw:'jaarwerk open', fp:'fiscale positie open', ib:'IB open' }[s.jwF] || 'nog open';
       downloadXlsx('Jaarwerk ' + vj() + ' ' + naamF + ' ' + (jwWie === 'alle' ? 'iedereen' : initial(jwWie)) + ' ' + vandaagIso() + '.xlsx',
-        [{ name:'Jaarwerk ' + vj(), rows:[['Klant', 'Administrateur', 'Status', 'Controle ' + vj(), 'Jaarwerk ' + vj(), 'Fiscale positie ' + vj(), 'IB-aangifte ' + vj(), 'E-mailadres']].concat(jwLijst.map(function (c) { return [c.naam, initial(c.admin), c.status, st(c, 'c25'), st(c, 'jw25'), st(c, 'fp25'), st(c, 'ib25'), c.email || '']; })) }]);
+        [{ name:'Jaarwerk ' + vj(), rows:[['Klant', 'Administrateur', 'Status', 'Controle V&W ' + vj(), 'Jaarwerk ' + vj(), 'Fiscale positie ' + vj(), 'IB-aangifte ' + vj(), 'E-mailadres']].concat(jwLijst.map(function (c) { return [c.naam, initial(c.admin), c.status, st(c, 'c25'), st(c, 'jw25'), st(c, 'fp25'), st(c, 'ib25'), c.email || '']; })) }]);
     };
 
     // ---- Rechtsklikmenu
@@ -1205,20 +1209,27 @@ class Component extends DCLogic {
       var nStop = hm ? (parseInt(hm.s, 10) || 0) : all.filter(function (c) { var ed = stopD(c); return ed && ed >= kb && ed <= ke && ed <= VANDAAG && ed.getFullYear() > 1900; }).length;
       kwRijen.push({ ky:ky, kq:kq, sleutel: ky + '-' + (kq + 1), hm:!!hm, p:'Q' + (kq + 1) + ' ' + ky + (lopendQ ? '*' : ''), n:nNieuw, s:nStop, net:(nNieuw - nStop > 0 ? '+' : '') + (nNieuw - nStop), a:actiefOp(peilD), peilD:peilD });
     });
-    // Met handmatige aantallen: actief per kwartaaleinde terugrekenen vanaf het huidige aantal actieve klanten
-    if (kwRijen.length && kwRijen.every(function (r) { return r.hm; })) {
+    // Actief per kwartaaleinde terugrekenen vanaf het huidige aantal actieve klanten (klopt ook als een deel handmatig is gecorrigeerd)
+    if (kwRijen.length) {
       var stand = actiefOp(VANDAAG);
       for (var ri = kwRijen.length - 1; ri >= 0; ri--) { kwRijen[ri].a = stand; stand = stand - kwRijen[ri].n + kwRijen[ri].s; }
     }
     kwRijen.forEach(function (r) { punten.push({ l:'Q' + (r.kq + 1) + ' ' + String(r.ky).slice(2), v:r.a }); });
-    var inuitEdit = s.inuitEdit ? kwRijen.map(function (r) { var d = s.inuitEdit[r.sleutel] || {}; return { p:r.p, n: d.n !== undefined ? d.n : String(r.n), s: d.s !== undefined ? d.s : String(r.s),
+    var inuitEdit = s.inuitEdit ? kwRijen.map(function (r) { var d = s.inuitEdit[r.sleutel] || {}; var hmNu = d.auto ? false : (r.hm || d.n !== undefined || d.s !== undefined); return { p:r.p, n: d.n !== undefined ? d.n : String(r.n), s: d.s !== undefined ? d.s : String(r.s), hm: hmNu, bron: hmNu ? 'handmatig' : 'automatisch',
+      naarAuto: function () { self.setState(function (st) { var e = Object.assign({}, st.inuitEdit); e[r.sleutel] = { auto:true }; return { inuitEdit:e }; }); },
       onN: function (ev) { var v = ev.target.value; self.setState(function (st) { var e = Object.assign({}, st.inuitEdit); e[r.sleutel] = Object.assign({}, e[r.sleutel], { n:v }); return { inuitEdit:e }; }); },
       onS: function (ev) { var v = ev.target.value; self.setState(function (st) { var e = Object.assign({}, st.inuitEdit); e[r.sleutel] = Object.assign({}, e[r.sleutel], { s:v }); return { inuitEdit:e }; }); } }; }) : [];
     var inuitStart = function () { var e = {}; if (!INUIT['2025-4']) e['2025-4'] = { n:'', s:'' }; self.setState({ inuitEdit: e, inuit25: true }); };
     var inuitSave = function () {
       var e = s.inuitEdit || {}, nieuw = {};
-      kwRijen.forEach(function (r) { var d = e[r.sleutel] || {}; nieuw[r.sleutel] = { n: parseInt(d.n !== undefined ? d.n : r.n, 10) || 0, s: parseInt(d.s !== undefined ? d.s : r.s, 10) || 0 }; });
-      if (e['2025-4'] && (e['2025-4'].n !== '' || e['2025-4'].s !== '')) nieuw['2025-4'] = { n: parseInt(e['2025-4'].n, 10) || 0, s: parseInt(e['2025-4'].s, 10) || 0 };
+      // Alleen bewaren wat handmatig is gecorrigeerd; de rest blijft automatisch meetellen
+      kwRijen.forEach(function (r) {
+        var d = e[r.sleutel] || {};
+        if (d.auto) return;
+        var n = parseInt(d.n !== undefined ? d.n : r.n, 10) || 0, st = parseInt(d.s !== undefined ? d.s : r.s, 10) || 0;
+        if (r.hm || d.n !== undefined || d.s !== undefined) nieuw[r.sleutel] = { n:n, s:st };
+      });
+      if (e['2025-4'] && !e['2025-4'].auto && !INUIT['2025-4'] && ((e['2025-4'].n !== undefined && e['2025-4'].n !== '') || (e['2025-4'].s !== undefined && e['2025-4'].s !== ''))) nieuw['2025-4'] = { n: parseInt(e['2025-4'].n, 10) || 0, s: parseInt(e['2025-4'].s, 10) || 0 };
       INUIT = nieuw;
       if (STORE.live) STORE.setSetting('inuitstroom', nieuw).catch(function (x) { self.setState({ saveErr:'Opslaan mislukt: ' + x.message }); });
       else { try { localStorage.setItem('pz-inuit', JSON.stringify(nieuw)); } catch (x) {} }
@@ -1352,7 +1363,7 @@ class Component extends DCLogic {
       werkTitel: wie === 'alle' ? 'Werkvoorraad' : (wie === role ? 'Mijn werkvoorraad' : 'Werkvoorraad van ' + wie),
       werkSub: mijn.length + ' lopende klanten · administratie telt als achterstand ' + peilLabel() + ' · ' + JAAR,
       ringBlok: ringBlok, ringen: false, geenRingen: false,
-      werkSecties: werkSecties, toonWerklijsten: false, todoTegels: werkSecties.map(function (x) { return { spring: true ? function () { naarPost(wie, { achter:'adm', ctrl:'ctrlR', btw:'btwR', c25:'c25R', jw:'jwR', ib:'ibR', wacht:'wacht' }[x.id]); } : function () { var el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, l:(function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(x.titel.replace(/^\d\. /, '')), n:x.todo, cls: x.todo ? (x.id === 'wacht' ? 'tdt w' : 'tdt') : 'tdt nul' }; }), todoTotaal: werkSecties.filter(function (x) { return x.id !== 'wacht'; }).reduce(function (t, x) { return t + x.todo; }, 0), exportWerk: exportWerk, exportKlanten: exportKlanten,
+      werkSecties: werkSecties, toonWerklijsten: false, todoTegels: werkSecties.map(function (x) { return { spring: true ? function () { naarPost(wie, { achter:'adm', ctrl:'ctrlR', btw:'btwR', c25:'c25R', jw:'jwR', fp:'fpR', ib:'ibR', wacht:'wacht' }[x.id]); } : function () { var el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, l:(function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(x.titel.replace(/^\d\. /, '')), n:x.todo, cls: x.todo ? (x.id === 'wacht' ? 'tdt w' : 'tdt') : 'tdt nul' }; }), todoTotaal: werkSecties.filter(function (x) { return x.id !== 'wacht'; }).reduce(function (t, x) { return t + x.todo; }, 0), exportWerk: exportWerk, exportKlanten: exportKlanten,
       team: team, teamKop: teamM.map(function (m) { return { l:m[1] }; }), toonTeam: beheer, geenTeam: !beheer,
       bJaarCls: bCls('jaar'), bJaar: goSub('jaar'), showJaar: s.bsub === 'jaar',
       volgendJaar: String(s.jaar + 1), huidigJaar: String(s.jaar),
@@ -1512,7 +1523,7 @@ factLocked: !!FACT[s.form.pakket], factStyle: FACT[s.form.pakket] ? 'background:
       inuit25: (s.inuitEdit && s.inuitEdit['2025-4']) || {}, heeft25: !!(s.inuitEdit && s.inuitEdit['2025-4']),
       inuit25N: function (ev) { var v = ev.target.value; self.setState(function (st) { var e = Object.assign({}, st.inuitEdit); e['2025-4'] = Object.assign({}, e['2025-4'], { n:v }); return { inuitEdit:e }; }); },
       inuit25S: function (ev) { var v = ev.target.value; self.setState(function (st) { var e = Object.assign({}, st.inuitEdit); e['2025-4'] = Object.assign({}, e['2025-4'], { s:v }); return { inuitEdit:e }; }); },
-      kwBron: kwRijen.some(function (r) { return r.hm; }) ? 'Aantallen nieuw en gestopt zijn handmatig ingevuld; actief einde kwartaal is teruggerekend vanaf het huidige aantal.' : 'Berekend uit de start- en einddatum per klant.',
+      kwBron: 'Nieuw en gestopt worden automatisch geteld uit "klant vanaf" en de einddatum bij opzegging' + (kwRijen.some(function (r) { return r.hm; }) ? '; kwartalen met "handmatig" zijn gecorrigeerd' : '') + '. Actief einde kwartaal is teruggerekend vanaf het huidige aantal.',
       anaKpi: [{ l:'Nieuwe klanten ' + (JAAR - 4) + ' t/m ' + JAAR, v:sumN }, { l:'Gestopt ' + (JAAR - 4) + ' t/m ' + JAAR, v:sumS }, { l:'Netto groei', v:(sumN - sumS >= 0 ? '+' : '') + (sumN - sumS) }]
     };
   }

@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209j">
-<script src="assets/thema.js?v=20261209j"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209l">
+<script src="assets/thema.js?v=20261209l"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1060,21 +1060,21 @@
                 <div class="kwtab">
                   <span class="kh">Kwartaal</span><span class="kh">Nieuw</span><span class="kh">Gestopt</span><span class="kh">Saldo</span><span class="kh">Actief einde kwartaal</span>
                   <sc-for list="{{kwRijen}}" as="kr" hint-placeholder-count="4">
-                    <span><b>{{kr.p}}</b></span><span style="color: var(--tx-b35a00); font-weight: 700">{{kr.n}}</span><span style="color: var(--tx-4a4a4a); font-weight: 700">{{kr.s}}</span><span style="font-weight: 800">{{kr.net}}</span><span style="font-weight: 800">{{kr.a}}</span>
+                    <span><b>{{kr.p}}</b><sc-if value="{{kr.hm}}" hint-placeholder-val="{{ false }}"><small class="hmtag">handmatig</small></sc-if></span><span style="color: var(--tx-b35a00); font-weight: 700">{{kr.n}}</span><span style="color: var(--tx-4a4a4a); font-weight: 700">{{kr.s}}</span><span style="font-weight: 800">{{kr.net}}</span><span style="font-weight: 800">{{kr.a}}</span>
                   </sc-for>
                 </div>
                 <span style="font-size: 12px; color: var(--tx-5e5e5e)">* lopend kwartaal, stand van vandaag. {{kwBron}}</span>
-                <sc-if value="{{inuitDicht}}" hint-placeholder-val="{{ true }}"><div><button type="button" class="btn" style="min-height: 34px; font-size: 13px" onClick="{{inuitStart}}">Aantallen nieuw en gestopt invullen</button></div></sc-if>
+                <sc-if value="{{inuitDicht}}" hint-placeholder-val="{{ true }}"><div><button type="button" class="btn" style="min-height: 34px; font-size: 13px" onClick="{{inuitStart}}">Aantallen corrigeren</button></div></sc-if>
                 <sc-if value="{{inuitOpen}}" hint-placeholder-val="{{ false }}">
                   <div class="kenedit">
-                    <p class="sec">Aantallen per kwartaal invullen</p>
+                    <p class="sec">Aantallen per kwartaal corrigeren</p><span style="font-size: 12px; color: var(--tx-5e5e5e)">Pas alleen aan wat niet klopt. Kwartalen die je niet wijzigt, blijven automatisch tellen.</span>
                     <div class="kwtab inuittab">
-                      <span class="kh">Kwartaal</span><span class="kh">Nieuw</span><span class="kh">Gestopt</span>
+                      <span class="kh">Kwartaal</span><span class="kh">Nieuw</span><span class="kh">Gestopt</span><span class="kh">Bron</span>
                       <sc-if value="{{heeft25}}" hint-placeholder-val="{{ false }}">
-                        <span><b>Q4 2025</b></span><input type="number" min="0" value="{{inuit25.n}}" onChange="{{inuit25N}}"><input type="number" min="0" value="{{inuit25.s}}" onChange="{{inuit25S}}">
+                        <span><b>Q4 2025</b></span><input type="number" min="0" value="{{inuit25.n}}" onChange="{{inuit25N}}"><input type="number" min="0" value="{{inuit25.s}}" onChange="{{inuit25S}}"><span class="hmcel"><small class="hmtxt">handmatig</small></span>
                       </sc-if>
                       <sc-for list="{{inuitRijen}}" as="ir" hint-placeholder-count="4">
-                        <span><b>{{ir.p}}</b></span><input type="number" min="0" value="{{ir.n}}" onChange="{{ir.onN}}"><input type="number" min="0" value="{{ir.s}}" onChange="{{ir.onS}}">
+                        <span><b>{{ir.p}}</b></span><input type="number" min="0" value="{{ir.n}}" onChange="{{ir.onN}}"><input type="number" min="0" value="{{ir.s}}" onChange="{{ir.onS}}"><span class="hmcel"><small class="hmtxt">{{ir.bron}}</small><sc-if value="{{ir.hm}}" hint-placeholder-val="{{ false }}"><button type="button" class="hmreset" onClick="{{ir.naarAuto}}">automatisch</button></sc-if></span>
                       </sc-for>
                     </div>
                     <div style="display: flex; gap: 8px"><button type="button" class="btn primary" onClick="{{inuitSave}}">Opslaan</button><button type="button" class="btn" onClick="{{inuitStop}}">Annuleren</button></div>
@@ -1228,8 +1228,15 @@
                   <option value="klaar">Gedaan</option>
                 </select>
               </label>
-              <label class="field">Controle jaarwerk {{vjLabel}}
+              <label class="field">Controle V&amp;W {{vjLabel}}
                 <select value="{{sf.ctrl}}" onChange="{{onSf.ctrl}}">
+                  <option value="alle">Alle</option>
+                  <option value="open">Nog open</option>
+                  <option value="klaar">Gedaan</option>
+                </select>
+              </label>
+              <label class="field">Fiscale positie {{vjLabel}}
+                <select value="{{sf.fp}}" onChange="{{onSf.fp}}">
                   <option value="alle">Alle</option>
                   <option value="open">Nog open</option>
                   <option value="klaar">Gedaan</option>
@@ -1420,7 +1427,7 @@
           <span class="av" style="{{jr.avS}}">{{jr.init}}</span>
           <span class="jwnaam"><button type="button" class="name" style="min-width: 0; text-align: left" onClick="{{jr.open}}">{{jr.naam}}</button><sc-if value="{{jr.hasStatus}}" hint-placeholder-val="{{ false }}"><span class="ntag z">{{jr.status}}</span></sc-if></span>
           <div class="jwtiles">
-            <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for><button type="button" class="jdopen" onClick="{{jr.fisc}}" title="Fiscale positie openen" aria-label="Fiscale positie openen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
+            <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for><button type="button" class="{{jr.fpMark.cls}}" onClick="{{jr.fisc}}" title="{{jr.fpMark.tit}}" aria-label="{{jr.fpMark.tit}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
             <sc-for list="{{jr.tileIb}}" as="tt" hint-placeholder-count="1"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
             <button type="button" class="jdknop jwt open" onClick="{{jr.prive}}" title="Privégebruik openen (niet af te vinken)">Privégebruik<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
             <button type="button" class="jdknop jwt open" disabled="{{jr.spGeen}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}">SharePoint<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
@@ -1446,6 +1453,7 @@
     <div class="jdbody">
       <sc-if value="{{jdLaden}}" hint-placeholder-val="{{ false }}"><p class="jdleeg">Laden…</p></sc-if>
       <sc-if value="{{jdHeeftFout}}" hint-placeholder-val="{{ false }}"><p class="jdmelding fout">{{jdFout}}</p></sc-if>
+      <sc-if value="{{jdConflict}}" hint-placeholder-val="{{ false }}"><div class="jdmelding fout jdconflict"><span>{{jdConflictTxt}}</span><span class="jdcknop"><button type="button" class="btn" onClick="{{jdHerlaad}}">Opnieuw laden (zie de versie van je collega)</button><button type="button" class="btn" onClick="{{jdToch}}">Toch mijn versie opslaan</button></span></div></sc-if>
 
       <sc-if value="{{jdTabFp}}" hint-placeholder-val="{{ false }}">
         <p class="{{jdTarCls}}">{{jdTarTxt}}</p>
@@ -1549,7 +1557,9 @@
                 <label class="jdveld"><span>Bijtelling IB %</span><input type="text" inputmode="decimal" value="{{au.f.bijtel}}" onChange="{{au.on.bijtel}}"></label>
                 <label class="jdveld"><span>Km-registratie / verklaring?</span><select value="{{au.f.kmReg}}" onChange="{{au.on.kmReg}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select></label>
                 <sc-if value="{{au.kmJa}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Bewijs</span><select value="{{au.f.bewijs}}" onChange="{{au.on.bewijs}}"><option value="">Kies</option><option value="KM">Km-registratie</option><option value="Verklaring">Verklaring</option></select></label></sc-if>
+                <sc-if value="{{au.kostenToon}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Autokosten {{jdJaar}} ten laste van de winst</span><input type="text" inputmode="decimal" placeholder="leeg = geen maximum" value="{{au.kosten}}" onChange="{{au.kostenOn}}"></label></sc-if>
               </div>
+              <sc-for list="{{au.waarsch}}" as="aw" hint-placeholder-count="0"><span class="jdmelding">{{aw.t}}</span></sc-for>
               <span class="{{au.resCls}}">{{au.res}}</span>
             </div>
           </sc-for>
@@ -1623,11 +1633,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209j"></script>
-<script src="assets/xlsx.js?v=20261209j"></script>
-<script src="assets/jdcalc.js?v=20261209j"></script>
-<script src="assets/store.js?v=20261209j"></script>
-<script src="assets/jaardossier.js?v=20261209j"></script>
-<script src="assets/app.js?v=20261209j"></script>
+<script src="assets/runtime.js?v=20261209l"></script>
+<script src="assets/xlsx.js?v=20261209l"></script>
+<script src="assets/jdcalc.js?v=20261209l"></script>
+<script src="assets/store.js?v=20261209l"></script>
+<script src="assets/jaardossier.js?v=20261209l"></script>
+<script src="assets/app.js?v=20261209l"></script>
 </body>
 </html>

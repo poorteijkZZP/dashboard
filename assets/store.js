@@ -134,7 +134,12 @@
   // Alleen de gewijzigde onderdelen opslaan, zodat twee collega's elkaars werk niet overschrijven
   S.saveJd = function (id, jaar, patch) {
     if (!LIVE) { var d = demoGet('pz-jd', {}), k = id + ':' + jaar; d[k] = Object.assign(d[k] || leegDossier(id, jaar), patch); demoSet('pz-jd', d); return Promise.resolve(); }
-    return sb.from('jaardossier').upsert(Object.assign({ klant_id: id, jaar: jaar, gewijzigd_door: wieNu() }, patch), { onConflict: 'klant_id,jaar' }).then(must);
+    return sb.from('jaardossier').upsert(Object.assign({ klant_id: id, jaar: jaar, gewijzigd_door: wieNu() }, patch), { onConflict: 'klant_id,jaar' }).select('gewijzigd_op').maybeSingle().then(must);
+  };
+  // Laatste wijziging van een dossier (om te zien of een collega er tussendoor in heeft gewerkt)
+  S.jdVersie = function (id, jaar) {
+    if (!LIVE) return Promise.resolve(null);
+    return sb.from('jaardossier').select('gewijzigd_op, gewijzigd_door').eq('klant_id', id).eq('jaar', jaar).maybeSingle().then(must);
   };
   S.saveVervoer = function (id, patch) {
     if (!LIVE) { var v = demoGet('pz-jdv', {}); v[id] = Object.assign(v[id] || { klant_id: id, autos: [], fietsen: [] }, patch); demoSet('pz-jdv', v); return Promise.resolve(); }
@@ -154,6 +159,11 @@
   S.loadSpUrls = function () {
     if (!LIVE) { var v = demoGet('pz-jdv', {}), o = {}; Object.keys(v).forEach(function (k) { if (v[k].sp_url) o[k] = v[k].sp_url; }); return Promise.resolve(o); }
     return sb.from('klant_vervoer').select('klant_id, sp_url').range(0, 9999).then(function (r) { var o = {}; (must(r) || []).forEach(function (x) { if (x.sp_url) o[x.klant_id] = x.sp_url; }); return o; });
+  };
+  // Korte stand van alle jaardossiers van een jaar (voor de markering in Jaarwerk)
+  S.loadJdStatus = function (jaar) {
+    if (!LIVE) { var d = demoGet('pz-jd', {}), o = {}; Object.keys(d).forEach(function (k) { var x = d[k]; if (x.jaar === jaar) o[x.klant_id] = x; }); return Promise.resolve(o); }
+    return sb.from('jaardossier').select('klant_id, fp, inv, des, pdf').eq('jaar', jaar).range(0, 9999).then(function (r) { var o = {}; (must(r) || []).forEach(function (x) { o[x.klant_id] = x; }); return o; });
   };
   S.jdLog = function (id, text) { if (LIVE) return log(id, text); return Promise.resolve(); };
 

@@ -699,7 +699,7 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .kpigrid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .ringblok{margin:0!important;padding:12px 18px!important}.ringblok .rbkop{margin-bottom:8px}
 .tt.ct.d,.qb .tt.ct.d{font-weight:500}
-.inuittab{grid-template-columns:120px 110px 110px!important}.inuittab input{width:90px;min-height:32px;border:1px solid var(--ln-d0ccc6);border-radius:8px;padding:0 8px;background:var(--bg-ffffff);color:var(--tx-2b2b2b);font:inherit}
+.inuittab{grid-template-columns:120px 110px 110px 170px!important}.inuittab input{width:90px;min-height:32px;border:1px solid var(--ln-d0ccc6);border-radius:8px;padding:0 8px;background:var(--bg-ffffff);color:var(--tx-2b2b2b);font:inherit}
 .chipbtn.startk{background:var(--bg-ffffff);border:1px solid var(--ln-d0ccc6);color:var(--tx-2b2b2b);padding:0 12px;height:32px}
 .chipbtn.startk.on{background:var(--bg-2b2b2b);color:var(--tx-ffffff);border-color:var(--ln-2b2b2b)}.chipbtn.startk.on::before{content:'✓ '}
 /* Collegaknoppen: aantal zonder vlakje, gewoon vet achter de initialen */
@@ -851,3 +851,11 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .teamgrid>.hcell:not(:first-child){text-align:center;justify-content:center}
 .teamgrid .cell.tring{justify-content:center}
 .teamgrid .tringknop{justify-content:center}
+
+.jdopen{position:relative}
+.jdopen.let::after{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--bg-ff8000);box-shadow:0 0 0 2px var(--bg-ffffff)}
+.jdopen.ok::after{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#2f8f5b;box-shadow:0 0 0 2px var(--bg-ffffff)}
+@media (max-width: 1360px){.jwrow .jwt{width:108px;min-width:108px;font-size:11.5px}.jwrow{grid-template-columns:28px minmax(170px,260px) 1fr}}
+.jdconflict{display:flex;flex-direction:column;gap:8px}.jdcknop{display:flex;gap:8px;flex-wrap:wrap}
+.hmtag{margin-left:6px;font-size:10.5px;font-weight:700;color:var(--tx-b35a00);background:var(--bg-fff2e5);padding:1px 6px;border-radius:999px}
+.hmcel{display:flex;align-items:center;gap:8px}.hmtxt{font-size:11.5px;color:var(--tx-8e8e8e)}.hmreset{border:0;background:none;color:var(--tx-1f4e8c);text-decoration:underline;font-size:12px;cursor:pointer;padding:0}

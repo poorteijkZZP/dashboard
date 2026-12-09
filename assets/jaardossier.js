@@ -30,6 +30,30 @@
     clearTimeout(timers['spk' + id]);
     timers['spk' + id] = setTimeout(function () { delete timers['spk' + id]; STORE.saveVervoer(id, { sp_url: (v || '').trim() || null }).catch(function (e) { app.setState({ saveErr: 'SharePoint-adres opslaan mislukt: ' + e.message + '. Is schema.sql al opnieuw uitgevoerd?' }); }); }, 700);
   }
+  function laadStatus(app) {
+    if (app.state.jdStatus || app.__jdStLaden) return;
+    if (STORE.live && !app.state.me) return;
+    app.__jdStLaden = true;
+    laadParams(app);
+    STORE.loadJdStatus(JAAR - 1).then(function (o) { app.__jdStLaden = false; app.setState({ jdStatus: o || {} }); }).catch(function () { app.__jdStLaden = false; app.setState({ jdStatus: {} }); });
+  }
+  var FP_INVOER = ['resultaat', 'relatie', 'repr', 'lunch', 'boetes', 'overig', 'uren', 'starter', 'overigOa'];
+  // Markering bij de knop Fiscale positie: dossier begonnen maar niet compleet, of nog geen PDF
+  JDUI.fpMarker = function (app, c) {
+    var st = (app.state.jdStatus || {})[c.id];
+    if (!st || !st.fp) return { cls: 'jdopen', tit: 'Fiscale positie openen' };
+    var begonnen = FP_INVOER.some(function (k) { return st.fp[k] !== undefined && String(st.fp[k]).trim() !== ''; }) || (st.inv || []).length > 0;
+    if (!begonnen) return { cls: 'jdopen', tit: 'Fiscale positie openen' };
+    var tar = C.tarieven(app.state.jdP || C.STANDAARD, JAAR - 1);
+    var compleet = tar ? C.fiscalePositie(st.fp, st.inv || [], st.des || [], tar.t).compleet : false;
+    if (!compleet) return { cls: 'jdopen let', tit: 'Let op: fiscale positie is nog niet compleet ingevuld' };
+    if (!(st.pdf && st.pdf.op)) return { cls: 'jdopen let', tit: 'Let op: er is nog geen PDF van de fiscale positie gemaakt' };
+    return { cls: 'jdopen ok', tit: 'Fiscale positie compleet, PDF gemaakt' };
+  };
+  function werkStatusBij(app, jd) {
+    if (jd.jaar !== JAAR - 1) return;
+    app.setState(function (st) { var o = Object.assign({}, st.jdStatus || {}); o[jd.id] = { klant_id: jd.id, fp: jd.nu.fp, inv: jd.nu.inv, des: jd.nu.des, pdf: jd.nu.pdf }; return { jdStatus: o }; });
+  }
   JDUI.spHeeft = function (app, c) { return !!spUrl(basisVan(app, c.id), JAAR); };
   JDUI.spOpen = function (app, c, jaar) { var u = spUrl(basisVan(app, c.id), jaar); if (u) window.open(u, '_blank', 'noopener'); };
 
@@ -40,6 +64,7 @@
     return '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
   }
   function aanv(t) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwTarief: 0.21 }, t); }
+  function buitenJaar(iso, jaar) { return !!iso && String(iso).slice(0, 4) !== String(jaar); }
   function pct(f) { return (Math.round(f * 10000) / 100).toLocaleString('nl-NL') + '%'; }
   function datumNl(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); }
   function tijd(d) { return d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
@@ -55,14 +80,42 @@
     zetJd(app, function (jd) { jd.bewaard = 'Opslaan…'; });
     timers[deel] = setTimeout(function () { schrijf(app, deel); }, 700);
   }
-  function schrijf(app, deel) {
+  var LOGNAAM = { fp: 'fiscale positie', inv: 'fiscale positie', des: 'fiscale positie', motor: 'privégebruik', vervoer: 'privégebruik' };
+  function logEenmaal(app, jd, deel) {
+    var k = jd.id + ':' + jd.jaar + ':' + LOGNAAM[deel];
+    app.__jdGelogd = app.__jdGelogd || {};
+    if (app.__jdGelogd[k]) return;
+    app.__jdGelogd[k] = true;
+    STORE.jdLog(jd.id, 'Jaardossier ' + jd.jaar + ': ' + LOGNAAM[deel] + ' gewijzigd');
+  }
+  function schrijf(app, deel, forceer) {
     var jd = app.state.jd; if (!jd) return Promise.resolve();
     delete timers[deel];
-    var p = deel === 'vervoer' ? STORE.saveVervoer(jd.id, { autos: jd.vervoer.autos, fietsen: jd.vervoer.fietsen })
-      : (function () { var x = {}; x[deel] = jd.nu[deel]; return STORE.saveJd(jd.id, jd.jaar, x); })();
-    return p.then(function () { zetJd(app, function (j) { j.bewaard = 'Opgeslagen ' + tijd(new Date()); }); })
-      .catch(function (e) { zetJd(app, function (j) { j.bewaard = ''; }); app.setState({ saveErr: 'Jaardossier opslaan mislukt: ' + e.message + '. Is schema.sql al opnieuw uitgevoerd?' }); });
+    if (deel === 'vervoer') {
+      return STORE.saveVervoer(jd.id, { autos: jd.vervoer.autos, fietsen: jd.vervoer.fietsen })
+        .then(function () { zetJd(app, function (j) { j.bewaard = 'Opgeslagen ' + tijd(new Date()); }); logEenmaal(app, jd, deel); })
+        .catch(function (e) { zetJd(app, function (j) { j.bewaard = ''; }); app.setState({ saveErr: 'Opslaan mislukt: ' + e.message }); });
+    }
+    var ik = wie(app);
+    return (forceer ? Promise.resolve(null) : STORE.jdVersie(jd.id, jd.jaar)).then(function (v) {
+      // Heeft een collega het dossier gewijzigd nadat het hier is geopend? Dan niet stil overschrijven.
+      if (v && v.gewijzigd_op && v.gewijzigd_op !== jd.versie && v.gewijzigd_door && v.gewijzigd_door !== ik) {
+        zetJd(app, function (j) { j.bewaard = ''; j.conflict = { wie: v.gewijzigd_door, op: v.gewijzigd_op }; });
+        return;
+      }
+      var x = {}; x[deel] = app.state.jd.nu[deel];
+      return STORE.saveJd(jd.id, jd.jaar, x).then(function (r) {
+        zetJd(app, function (j) { j.bewaard = 'Opgeslagen ' + tijd(new Date()); if (r && r.gewijzigd_op) j.versie = r.gewijzigd_op; });
+        if (app.state.jd) werkStatusBij(app, app.state.jd);
+        logEenmaal(app, jd, deel);
+      });
+    }).catch(function (e) { zetJd(app, function (j) { j.bewaard = ''; }); app.setState({ saveErr: 'Jaardossier opslaan mislukt: ' + e.message + '. Is schema.sql al opnieuw uitgevoerd?' }); });
   }
+  JDUI.tochOpslaan = function (app) {
+    var jd = app.state.jd; if (!jd) return;
+    zetJd(app, function (j) { j.conflict = null; });
+    Promise.all(['fp', 'inv', 'des', 'motor'].map(function (d) { return schrijf(app, d, true); }));
+  };
   function flush(app) { return Promise.all(Object.keys(timers).map(function (d) { clearTimeout(timers[d]); return schrijf(app, d); })); }
 
   function laadParams(app) {
@@ -83,7 +136,7 @@
         if (!r.nu.fp.methode) r.nu.fp.methode = '80%-methode';
         if (!r.nu.fp.aow) r.nu.fp.aow = 'Nee';
         if (!r.nu.fp.mkbToepassen) r.nu.fp.mkbToepassen = 'Ja';
-        zetJd(app, function (jd) { if (jd.id !== c.id || jd.jaar !== jaar) return; jd.nu = r.nu; jd.vorig = r.vorig; jd.vervoer = r.vervoer; jd.laden = false; });
+        zetJd(app, function (jd) { if (jd.id !== c.id || jd.jaar !== jaar) return; jd.nu = r.nu; jd.vorig = r.vorig; jd.vervoer = r.vervoer; jd.laden = false; jd.versie = r.nu.gewijzigd_op || null; jd.conflict = null; });
       }).catch(function (e) { zetJd(app, function (jd) { jd.laden = false; jd.fout = 'Laden mislukt: ' + e.message + '. Is schema.sql al opnieuw uitgevoerd?'; }); });
     });
   };
@@ -92,6 +145,7 @@
   // ---------------------------------------------------------------- weergave
   JDUI.vals = function (app, s) {
     laadSp(app);
+    if (s.page === 'jaarwerk') laadStatus(app);
     var out = { jdOpen: !!s.jd };
     var selC = s.sel ? (s.clients || []).filter(function (x) { return x.id === s.sel; })[0] : null;
     if (selC) {
@@ -122,6 +176,10 @@
     });
     out.jdLaden = !!jd.laden; out.jdFout = jd.fout || ''; out.jdHeeftFout = !!jd.fout;
     out.jdBewaard = jd.bewaard || '';
+    out.jdConflict = !!jd.conflict;
+    out.jdConflictTxt = jd.conflict ? jd.conflict.wie + ' heeft dit dossier om ' + tijd(new Date(jd.conflict.op)) + ' gewijzigd terwijl jij het open had. Je laatste wijziging is daarom nog niet opgeslagen.' : '';
+    out.jdHerlaad = function () { JDUI.open(app, client.id ? client : { id: jd.id, naam: jd.naam }, jd.jaar, jd.tab, jd.alleenPg); };
+    out.jdToch = function () { JDUI.tochOpslaan(app); };
     out.jdKlaar = !jd.laden && !jd.fout && !!jd.nu;
     out.jdTabFp = out.jdKlaar && jd.tab === 'fp' && !jd.alleenPg;
     out.jdTabPg = out.jdKlaar && jd.tab === 'pg';
@@ -178,7 +236,8 @@
     out.jdInv = jd.nu.inv.map(function (x, i) {
       var ri = I.rijen[i] || {};
       return { f: x, on: rijOn(app, 'inv', i, ['oms', 'datum', 'bedrag', 'mia', 'eia']), del: function () { verwijder(app, 'inv', i); },
-        kia: ri.kia ? eur(ri.kia) : '–', mia: ri.mia ? eur(ri.mia) : '', eia: ri.eia ? eur(ri.eia) : '', st: ri.st === 'OK' ? '' : ri.st, stCls: ri.st === 'OK' ? 'jdst0' : 'jdwarn' };
+        kia: ri.kia ? eur(ri.kia) : '–', mia: ri.mia ? eur(ri.mia) : '', eia: ri.eia ? eur(ri.eia) : '',
+        st: ri.st !== 'OK' ? ri.st : buitenJaar(x.datum, jd.jaar) ? 'Datum buiten ' + jd.jaar : '', stCls: ri.st === 'OK' && !buitenJaar(x.datum, jd.jaar) ? 'jdst0' : 'jdwarn' };
     });
     out.jdInvLeeg = !jd.nu.inv.length;
     out.jdInvAdd = function () { voegToe(app, 'inv', { oms: '', datum: '', bedrag: '', mia: '', eia: 'Nee' }); };
@@ -186,7 +245,7 @@
     out.jdDes = jd.nu.des.map(function (x, i) {
       var ri = D.rijen[i] || {};
       return { f: x, on: rijOn(app, 'des', i, ['oms', 'datum', 'bedrag', 'aanschaf', 'pct', 'eerder', 'binnen5']), del: function () { verwijder(app, 'des', i); },
-        bij: eur(ri.bij || 0), st: ri.st === 'OK' ? '' : ri.st };
+        bij: eur(ri.bij || 0), st: ri.st !== 'OK' ? ri.st : buitenJaar(x.datum, jd.jaar) ? 'Datum buiten ' + jd.jaar : '' };
     });
     out.jdDesLeeg = !jd.nu.des.length;
     out.jdDesAdd = function () { voegToe(app, 'des', { oms: '', datum: '', bedrag: '', aanschaf: '', pct: '', eerder: '', binnen5: 'Ja' }); };
@@ -230,7 +289,7 @@
 
   // ---- Privégebruik
   function pgVals(app, jd, T, client) {
-    var out = {}, R = C.privegebruik(jd.vervoer, jd.nu.motor, jd.jaar, T || { fiets: 0 });
+    var out = {}, AK = (jd.nu.fp && jd.nu.fp.autokosten) || {}, R = C.privegebruik(jd.vervoer, jd.nu.motor, jd.jaar, T || { fiets: 0 }, AK);
     out.jdPgIb = eur(R.ib); out.jdPgBtw = eur(R.btw);
     out.jdPgCat = [
       { l: 'Auto', n: R.autoActief + (R.autoActief === 1 ? ' auto' : " auto's") + ' in gebruik', ib: eur(R.autoIb), btw: eur(R.autoBtw), heeftBtw: true },
@@ -240,8 +299,15 @@
     out.jdTarPgTxt = T ? 'Btw-forfait ' + pct(aanv(T).btwAuto) + ' / ' + pct(aanv(T).btwAutoLaag) + ' · fiets ' + pct(T.fiets) + ' · motor-btw ' + pct(aanv(T).btwTarief) + ' (aan te passen in Beheer > Fiscale parameters)' : '';
     out.jdAutos = jd.vervoer.autos.map(function (x, i) {
       var r = R.autos[i];
+      var key = C.sleutelAuto(x, i), waarsch = [];
+      if (r.geenPct) waarsch.push('Bijtellingspercentage ontbreekt: de bijtelling staat nu op € 0.');
+      if (r.elektrisch && r.actief && x.kmReg !== 'Ja') waarsch.push('Elektrische auto: het lagere percentage geldt maar tot een maximum cataloguswaarde, daarboven geldt het gewone percentage. Vul zo nodig een gemengd percentage in.');
+      if (r.beperkt) waarsch.push('Bijtelling beperkt tot de autokosten: berekend ' + eur(r.ibVoorMax) + ', toegepast ' + eur(r.ib) + '.');
       return { f: x, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs'], true),
         del: function () { verwijder(app, 'autos', i, true); }, kmJa: x.kmReg === 'Ja',
+        kosten: AK[key] === undefined ? '' : AK[key], kostenToon: r.actief && x.kmReg !== 'Ja',
+        kostenOn: function (ev) { var v = ev.target.value; zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), a = Object.assign({}, f.autokosten || {}); if (String(v).trim() === '') delete a[key]; else a[key] = v; f.autokosten = a; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); },
+        waarsch: waarsch.map(function (w) { return { t: w }; }), heeftWaarsch: waarsch.length > 0,
         res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · km-registratie of verklaring: geen bijtelling of btw-forfait' :
           r.dagen + ' dagen · btw-forfait ' + (r.forfait === null ? '?' : pct(r.forfait)) + ' · btw ' + eur(r.btw) + ' · bijtelling IB ' + eur(r.ib),
         resCls: r.actief ? 'jdres' : 'jdres uit' };
@@ -369,7 +435,7 @@
     }).then(function (info) {
       if (!info) return;
       zetJd(app, function (j) { j.nu = Object.assign({}, j.nu, { pdf: info }); });
-      STORE.saveJd(jd.id, jd.jaar, { pdf: info }).catch(function () {});
+      STORE.saveJd(jd.id, jd.jaar, { pdf: info }).then(function () { if (app.state.jd) werkStatusBij(app, app.state.jd); }).catch(function () {});
     });
   }
 
