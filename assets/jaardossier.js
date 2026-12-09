@@ -42,7 +42,7 @@
   JDUI.fpMarker = function (app, c) {
     var st = (app.state.jdStatus || {})[c.id];
     if (!st || !st.fp) return { cls: 'jdopen', tit: 'Fiscale positie openen' };
-    var begonnen = FP_INVOER.some(function (k) { return st.fp[k] !== undefined && String(st.fp[k]).trim() !== ''; }) || (st.inv || []).length > 0;
+    var begonnen = FP_INVOER.some(function (k) { var v = st.fp[k]; return v !== undefined && String(v).trim() !== '' && String(v).trim() !== '0'; }) || (st.inv || []).length > 0;
     if (!begonnen) return { cls: 'jdopen', tit: 'Fiscale positie openen' };
     var tar = C.tarieven(app.state.jdP || C.STANDAARD, JAAR - 1);
     var compleet = tar ? C.fiscalePositie(st.fp, st.inv || [], st.des || [], tar.t).compleet : false;
@@ -148,6 +148,7 @@
       STORE.loadJd(c.id, jaar).then(function (r) {
         r.nu.specs = r.nu.specs || {}; r.nu.fp = r.nu.fp || {}; r.nu.inv = r.nu.inv || []; r.nu.des = r.nu.des || []; r.nu.motor = r.nu.motor || {};
         r.vervoer.autos = r.vervoer.autos || []; r.vervoer.fietsen = r.vervoer.fietsen || [];
+        ['relatie', 'repr', 'lunch', 'boetes', 'overig', 'overigOa'].forEach(function (k) { if (r.nu.fp[k] === undefined || r.nu.fp[k] === null || r.nu.fp[k] === '') r.nu.fp[k] = '0'; });
         if (!r.nu.fp.methode) r.nu.fp.methode = '80%-methode';
         if (!r.nu.fp.aow) r.nu.fp.aow = 'Nee';
         if (!r.nu.fp.mkbToepassen) r.nu.fp.mkbToepassen = 'Ja';
