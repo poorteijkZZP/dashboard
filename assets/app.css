@@ -846,3 +846,8 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .rbknop{all:unset;display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:10px;padding:4px 6px;margin:-4px -6px}
 .rbknop:hover{background:var(--bg-fff8f1)}
 .rbknop:focus-visible{outline:2px solid var(--ln-ff8000)}
+/* Teamoverzicht: kolomtitels en inhoud gecentreerd (behalve Collega) */
+.teamgrid>.hcell{display:flex;align-items:center}
+.teamgrid>.hcell:not(:first-child){text-align:center;justify-content:center}
+.teamgrid .cell.tring{justify-content:center}
+.teamgrid .tringknop{justify-content:center}
