@@ -65,6 +65,21 @@
   }
   function aanv(t) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwTarief: 0.21 }, t); }
   function buitenJaar(iso, jaar) { return !!iso && String(iso).slice(0, 4) !== String(jaar); }
+  // Bedragen in invoervelden met duizendtallen tonen, behalve in het veld waar je op dat moment typt
+  function geldTxt(raw) {
+    if (raw === undefined || raw === null || String(raw).trim() === '') return '';
+    if (/[^0-9.,\-\s]/.test(String(raw))) return String(raw);
+    var n = C.num(raw); if (isNaN(n)) return String(raw);
+    return n.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+  }
+  function toon(app, key, raw) { return app.__fk === key ? (raw === undefined || raw === null ? '' : raw) : geldTxt(raw); }
+  function volgFocus(app) {
+    window.__jdApp = app;
+    if (window.__jdFocus) return;
+    window.__jdFocus = true;
+    document.addEventListener('focusin', function (e) { var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-k') : null; var a = window.__jdApp; if (a && a.__fk !== k) { a.__fk = k; if (k) a.forceUpdate(); } });
+    document.addEventListener('focusout', function (e) { var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-k') : null; var a = window.__jdApp; if (a && k && a.__fk === k) { a.__fk = null; a.forceUpdate(); } });
+  }
   function pct(f) { return (Math.round(f * 10000) / 100).toLocaleString('nl-NL') + '%'; }
   function datumNl(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); }
   function tijd(d) { return d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
@@ -144,6 +159,7 @@
 
   // ---------------------------------------------------------------- weergave
   JDUI.vals = function (app, s) {
+    volgFocus(app);
     laadSp(app);
     if (s.page === 'jaarwerk') laadStatus(app);
     var out = { jdOpen: !!s.jd };
@@ -204,8 +220,9 @@
   function fpVals(app, jd, T, P) {
     var fp = jd.nu.fp, out = {};
     out.jdF = {}; out.jdOn = {};
+    var GELD_FP = ['resultaat', 'relatie', 'repr', 'lunch', 'boetes', 'overig', 'overigOa'];
     FP_VELDEN.forEach(function (k) {
-      out.jdF[k] = fp[k] === undefined ? '' : fp[k];
+      out.jdF[k] = GELD_FP.indexOf(k) >= 0 ? toon(app, 'fp-' + k, fp[k]) : (fp[k] === undefined ? '' : fp[k]);
       out.jdOn[k] = function (ev) { var v = ev.target.value; zetJd(app, function (j) { var n = Object.assign({}, j.nu.fp); n[k] = v; j.nu = Object.assign({}, j.nu, { fp: n }); }); bewaar(app, 'fp'); };
     });
     var R = C.fiscalePositie(fp, jd.nu.inv, jd.nu.des, T);
@@ -235,7 +252,7 @@
     var I = R.investeringen;
     out.jdInv = jd.nu.inv.map(function (x, i) {
       var ri = I.rijen[i] || {};
-      return { f: x, on: rijOn(app, 'inv', i, ['oms', 'datum', 'bedrag', 'mia', 'eia']), del: function () { verwijder(app, 'inv', i); },
+      return { f: Object.assign({}, x, { bedrag: toon(app, 'inv' + i, x.bedrag) }), k: 'inv' + i, on: rijOn(app, 'inv', i, ['oms', 'datum', 'bedrag', 'mia', 'eia']), del: function () { verwijder(app, 'inv', i); },
         kia: ri.kia ? eur(ri.kia) : '–', mia: ri.mia ? eur(ri.mia) : '', eia: ri.eia ? eur(ri.eia) : '',
         st: ri.st !== 'OK' ? ri.st : buitenJaar(x.datum, jd.jaar) ? 'Datum buiten ' + jd.jaar : '', stCls: ri.st === 'OK' && !buitenJaar(x.datum, jd.jaar) ? 'jdst0' : 'jdwarn' };
     });
@@ -244,7 +261,7 @@
     var D = R.desinvesteringen;
     out.jdDes = jd.nu.des.map(function (x, i) {
       var ri = D.rijen[i] || {};
-      return { f: x, on: rijOn(app, 'des', i, ['oms', 'datum', 'bedrag', 'aanschaf', 'pct', 'eerder', 'binnen5']), del: function () { verwijder(app, 'des', i); },
+      return { f: Object.assign({}, x, { bedrag: toon(app, 'desb' + i, x.bedrag), eerder: toon(app, 'dese' + i, x.eerder) }), kb: 'desb' + i, ke: 'dese' + i, on: rijOn(app, 'des', i, ['oms', 'datum', 'bedrag', 'aanschaf', 'pct', 'eerder', 'binnen5']), del: function () { verwijder(app, 'des', i); },
         bij: eur(ri.bij || 0), st: ri.st !== 'OK' ? ri.st : buitenJaar(x.datum, jd.jaar) ? 'Datum buiten ' + jd.jaar : '' };
     });
     out.jdDesLeeg = !jd.nu.des.length;
@@ -303,9 +320,9 @@
       if (r.geenPct) waarsch.push('Bijtellingspercentage ontbreekt: de bijtelling staat nu op € 0.');
       if (r.elektrisch && r.actief && x.kmReg !== 'Ja' && !r.split) waarsch.push('Elektrische auto: het verlaagde percentage geldt maar tot een maximum cataloguswaarde. Vul hieronder de drempel en het verlaagde percentage in; het deel daarboven valt onder het gewone bijtellingspercentage.');
       if (r.beperkt) waarsch.push('Bijtelling beperkt tot de autokosten: berekend ' + eur(r.ibVoorMax) + ', toegepast ' + eur(r.ib) + '.');
-      return { f: x, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs', 'evDrempel', 'evPct'], true), isEv: x.brandstof === 'Elektrisch',
+      return { f: Object.assign({}, x, { cat: toon(app, 'acat' + i, x.cat), evDrempel: toon(app, 'aev' + i, x.evDrempel) }), kc: 'acat' + i, ke: 'aev' + i, kk: 'akost' + i, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs', 'evDrempel', 'evPct'], true), isEv: x.brandstof === 'Elektrisch',
         del: function () { verwijder(app, 'autos', i, true); }, kmJa: x.kmReg === 'Ja',
-        kosten: AK[key] === undefined ? '' : AK[key], kostenToon: r.actief && x.kmReg !== 'Ja',
+        kosten: toon(app, 'akost' + i, AK[key]), kostenToon: r.actief && x.kmReg !== 'Ja',
         kostenOn: function (ev) { var v = ev.target.value; zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), a = Object.assign({}, f.autokosten || {}); if (String(v).trim() === '') delete a[key]; else a[key] = v; f.autokosten = a; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); },
         waarsch: waarsch.map(function (w) { return { t: w }; }), heeftWaarsch: waarsch.length > 0,
         res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · km-registratie of verklaring: geen bijtelling of btw-forfait' :
@@ -316,13 +333,13 @@
     out.jdAutoLeeg = !jd.vervoer.autos.length;
     out.jdFietsen = jd.vervoer.fietsen.map(function (x, i) {
       var r = R.fietsen[i];
-      return { f: x, nr: 'Fiets ' + (i + 1), on: rijOn(app, 'fietsen', i, ['aanschaf', 'van', 'tot', 'model', 'prijs'], true), del: function () { verwijder(app, 'fietsen', i, true); },
+      return { f: Object.assign({}, x, { prijs: toon(app, 'fprijs' + i, x.prijs) }), kp: 'fprijs' + i, nr: 'Fiets ' + (i + 1), on: rijOn(app, 'fietsen', i, ['aanschaf', 'van', 'tot', 'model', 'prijs'], true), del: function () { verwijder(app, 'fietsen', i, true); },
         res: r.actief ? r.dagen + ' dagen · ' + (T ? pct(T.fiets) : '?') + ' · bijtelling IB ' + eur(r.ib) : 'Niet in gebruik in ' + jd.jaar, resCls: r.actief ? 'jdres' : 'jdres uit' };
     });
     out.jdFietsAdd = function () { voegToe(app, 'fietsen', { aanschaf: '', van: '', tot: '', model: '', prijs: '' }, true); };
     out.jdFietsLeeg = !jd.vervoer.fietsen.length;
     var m = jd.nu.motor;
-    out.jdM = {}; ['zak', 'ww', 'priv', 'tarief', 'aanschaf', 'termijn', 'afschr', 'brandstof', 'mrb', 'onderhoud', 'verz'].forEach(function (k) { out.jdM[k] = m[k] === undefined ? (k === 'termijn' ? '5' : '') : m[k]; });
+    out.jdM = {}; ['zak', 'ww', 'priv', 'tarief', 'aanschaf', 'termijn', 'afschr', 'brandstof', 'mrb', 'onderhoud', 'verz'].forEach(function (k) { var v = m[k] === undefined ? (k === 'termijn' ? '5' : '') : m[k]; out.jdM[k] = ['tarief', 'termijn'].indexOf(k) >= 0 ? v : toon(app, 'm-' + k, v); });
     out.jdMOn = {};
     Object.keys(out.jdM).forEach(function (k) { out.jdMOn[k] = function (ev) { var v = ev.target.value; zetJd(app, function (j) { var n = Object.assign({}, j.nu.motor); n[k] = v; j.nu = Object.assign({}, j.nu, { motor: n }); }); bewaar(app, 'motor'); }; });
     var heeftMotor = Object.keys(m).some(function (k) { return m[k] !== '' && m[k] !== undefined; });

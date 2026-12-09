@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209o">
-<script src="assets/thema.js?v=20261209o"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209p">
+<script src="assets/thema.js?v=20261209p"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1463,24 +1463,24 @@
           <div class="jdfp">
             <div class="jdinvoer">
               <div class="jdblok"><h3>Resultaat</h3>
-                <label class="jdveld"><span>Resultaat uit onderneming (AFAS)</span><input type="text" inputmode="decimal" value="{{jdF.resultaat}}" onChange="{{jdOn.resultaat}}"></label>
+                <label class="jdveld"><span>Resultaat uit onderneming (AFAS)</span><input type="text" inputmode="decimal" value="{{jdF.resultaat}}" data-k="fp-resultaat" onChange="{{jdOn.resultaat}}"></label>
               </div>
               <div class="jdblok"><h3>Gemengde kosten</h3>
                 <label class="jdveld"><span>Methode</span><select value="{{jdF.methode}}" onChange="{{jdOn.methode}}"><option value="80%-methode">80%-methode</option><option value="Drempelmethode">Drempelmethode</option></select></label>
-                <label class="jdveld"><span>Relatiegeschenken</span><input type="text" inputmode="decimal" value="{{jdF.relatie}}" onChange="{{jdOn.relatie}}"></label>
-                <label class="jdveld"><span>Representatiekosten</span><input type="text" inputmode="decimal" value="{{jdF.repr}}" onChange="{{jdOn.repr}}"></label>
-                <label class="jdveld"><span>Lunch en diners</span><input type="text" inputmode="decimal" value="{{jdF.lunch}}" onChange="{{jdOn.lunch}}"></label>
+                <label class="jdveld"><span>Relatiegeschenken</span><input type="text" inputmode="decimal" value="{{jdF.relatie}}" data-k="fp-relatie" onChange="{{jdOn.relatie}}"></label>
+                <label class="jdveld"><span>Representatiekosten</span><input type="text" inputmode="decimal" value="{{jdF.repr}}" data-k="fp-repr" onChange="{{jdOn.repr}}"></label>
+                <label class="jdveld"><span>Lunch en diners</span><input type="text" inputmode="decimal" value="{{jdF.lunch}}" data-k="fp-lunch" onChange="{{jdOn.lunch}}"></label>
                 <span class="jdinfo">{{jdGemTxt}}</span>
               </div>
               <div class="jdblok"><h3>Correcties</h3>
-                <label class="jdveld"><span>Niet-aftrekbare boetes</span><input type="text" inputmode="decimal" value="{{jdF.boetes}}" onChange="{{jdOn.boetes}}"></label>
-                <label class="jdveld"><span>Overige fiscale correcties (+/−)</span><input type="text" inputmode="decimal" value="{{jdF.overig}}" onChange="{{jdOn.overig}}"></label>
+                <label class="jdveld"><span>Niet-aftrekbare boetes</span><input type="text" inputmode="decimal" value="{{jdF.boetes}}" data-k="fp-boetes" onChange="{{jdOn.boetes}}"></label>
+                <label class="jdveld"><span>Overige fiscale correcties (+/−)</span><input type="text" inputmode="decimal" value="{{jdF.overig}}" data-k="fp-overig" onChange="{{jdOn.overig}}"></label>
               </div>
               <div class="jdblok"><h3>Ondernemersaftrek</h3>
                 <label class="jdveld"><span>Voldoet aan urencriterium?</span><select value="{{jdF.uren}}" onChange="{{jdOn.uren}}"><option value="">Kies</option><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
                 <label class="jdveld"><span>AOW-leeftijd bereikt op 1 januari?</span><select value="{{jdF.aow}}" onChange="{{jdOn.aow}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select></label>
                 <label class="jdveld"><span>Recht op startersaftrek?</span><select value="{{jdF.starter}}" onChange="{{jdOn.starter}}"><option value="">Kies</option><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
-                <label class="jdveld"><span>Overige ondernemersaftrek</span><input type="text" inputmode="decimal" value="{{jdF.overigOa}}" onChange="{{jdOn.overigOa}}"></label>
+                <label class="jdveld"><span>Overige ondernemersaftrek</span><input type="text" inputmode="decimal" value="{{jdF.overigOa}}" data-k="fp-overigOa" onChange="{{jdOn.overigOa}}"></label>
                 <label class="jdveld"><span>MKB-winstvrijstelling toepassen?</span><select value="{{jdF.mkbToepassen}}" onChange="{{jdOn.mkbToepassen}}"><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
               </div>
             </div>
@@ -1501,7 +1501,7 @@
               <sc-for list="{{jdInv}}" as="iv" hint-placeholder-count="2">
                 <input type="text" aria-label="Omschrijving" value="{{iv.f.oms}}" onChange="{{iv.on.oms}}">
                 <input type="date" aria-label="Aanschafdatum" value="{{iv.f.datum}}" onChange="{{iv.on.datum}}">
-                <input type="text" inputmode="decimal" aria-label="Bedrag" value="{{iv.f.bedrag}}" onChange="{{iv.on.bedrag}}">
+                <input type="text" inputmode="decimal" aria-label="Bedrag" value="{{iv.f.bedrag}}" data-k="{{iv.k}}" onChange="{{iv.on.bedrag}}">
                 <select aria-label="MIA-code" value="{{iv.f.mia}}" onChange="{{iv.on.mia}}"><option value="">Geen</option><option value="F">F</option><option value="G">G</option><option value="A">A</option><option value="D">D</option><option value="B">B</option><option value="E">E</option></select>
                 <select aria-label="EIA" value="{{iv.f.eia}}" onChange="{{iv.on.eia}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select>
                 <span class="r">{{iv.kia}}</span><span class="r">{{iv.mia}}</span><span class="r">{{iv.eia}}</span>
@@ -1519,10 +1519,10 @@
               <sc-for list="{{jdDes}}" as="dv" hint-placeholder-count="1">
                 <input type="text" aria-label="Omschrijving" value="{{dv.f.oms}}" onChange="{{dv.on.oms}}">
                 <input type="date" aria-label="Verkoopdatum" value="{{dv.f.datum}}" onChange="{{dv.on.datum}}">
-                <input type="text" inputmode="decimal" aria-label="Verkoopwaarde" value="{{dv.f.bedrag}}" onChange="{{dv.on.bedrag}}">
+                <input type="text" inputmode="decimal" aria-label="Verkoopwaarde" value="{{dv.f.bedrag}}" data-k="{{dv.kb}}" onChange="{{dv.on.bedrag}}">
                 <input type="date" aria-label="Aanschafdatum" value="{{dv.f.aanschaf}}" onChange="{{dv.on.aanschaf}}">
                 <input type="text" inputmode="decimal" aria-label="Eerder aftrekpercentage" value="{{dv.f.pct}}" onChange="{{dv.on.pct}}">
-                <input type="text" inputmode="decimal" aria-label="Eerder genoten aftrek" value="{{dv.f.eerder}}" onChange="{{dv.on.eerder}}">
+                <input type="text" inputmode="decimal" aria-label="Eerder genoten aftrek" value="{{dv.f.eerder}}" data-k="{{dv.ke}}" onChange="{{dv.on.eerder}}">
                 <select aria-label="Binnen 5 jaar" value="{{dv.f.binnen5}}" onChange="{{dv.on.binnen5}}"><option value="Ja">Ja</option><option value="Nee">Nee</option></select>
                 <span class="r">{{dv.bij}}</span>
                 <span class="jdrij"><span class="jdwarn">{{dv.st}}</span><button type="button" class="jddel" onClick="{{dv.del}}" aria-label="Regel verwijderen">×</button></span>
@@ -1550,7 +1550,7 @@
               <div class="jdgrid">
                 <label class="jdveld"><span>Kenteken</span><input type="text" value="{{au.f.kenteken}}" onChange="{{au.on.kenteken}}"></label>
                 <label class="jdveld"><span>Merk en model</span><input type="text" value="{{au.f.model}}" onChange="{{au.on.model}}"></label>
-                <label class="jdveld"><span>Cataloguswaarde</span><input type="text" inputmode="decimal" value="{{au.f.cat}}" onChange="{{au.on.cat}}"></label>
+                <label class="jdveld"><span>Cataloguswaarde</span><input type="text" inputmode="decimal" value="{{au.f.cat}}" data-k="{{au.kc}}" onChange="{{au.on.cat}}"></label>
                 <label class="jdveld"><span>Brandstof</span><select value="{{au.f.brandstof}}" onChange="{{au.on.brandstof}}"><option value="Brandstof">Brandstof</option><option value="Elektrisch">Elektrisch</option><option value="Hybride">Hybride</option></select></label>
                 <label class="jdveld"><span>Btw-aftrek bij aanschaf?</span><select value="{{au.f.btwAftrek}}" onChange="{{au.on.btwAftrek}}"><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
                 <label class="jdveld"><span>Datum ingebruikname</span><input type="date" value="{{au.f.van}}" onChange="{{au.on.van}}"></label>
@@ -1559,8 +1559,8 @@
                 <label class="jdveld"><span>Bijtelling IB % (gewoon)</span><input type="text" inputmode="decimal" value="{{au.f.bijtel}}" onChange="{{au.on.bijtel}}"></label>
                 <label class="jdveld"><span>Km-registratie / verklaring?</span><select value="{{au.f.kmReg}}" onChange="{{au.on.kmReg}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select></label>
                 <sc-if value="{{au.kmJa}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Bewijs</span><select value="{{au.f.bewijs}}" onChange="{{au.on.bewijs}}"><option value="">Kies</option><option value="KM">Km-registratie</option><option value="Verklaring">Verklaring</option></select></label></sc-if>
-                <sc-if value="{{au.isEv}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Elektrisch: verlaagd % tot cataloguswaarde</span><input type="text" inputmode="decimal" placeholder="bijv. 30000" value="{{au.f.evDrempel}}" onChange="{{au.on.evDrempel}}"></label><label class="jdveld"><span>Elektrisch: verlaagd bijtelling %</span><input type="text" inputmode="decimal" placeholder="bijv. 18" value="{{au.f.evPct}}" onChange="{{au.on.evPct}}"></label></sc-if>
-                <sc-if value="{{au.kostenToon}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Autokosten {{jdJaar}} ten laste van de winst</span><input type="text" inputmode="decimal" placeholder="leeg = geen maximum" value="{{au.kosten}}" onChange="{{au.kostenOn}}"></label></sc-if>
+                <sc-if value="{{au.isEv}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Elektrisch: verlaagd % tot cataloguswaarde</span><input type="text" inputmode="decimal" placeholder="bijv. 30000" value="{{au.f.evDrempel}}" data-k="{{au.ke}}" onChange="{{au.on.evDrempel}}"></label><label class="jdveld"><span>Elektrisch: verlaagd bijtelling %</span><input type="text" inputmode="decimal" placeholder="bijv. 18" value="{{au.f.evPct}}" onChange="{{au.on.evPct}}"></label></sc-if>
+                <sc-if value="{{au.kostenToon}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Autokosten {{jdJaar}} ten laste van de winst</span><input type="text" inputmode="decimal" placeholder="leeg = geen maximum" value="{{au.kosten}}" data-k="{{au.kk}}" onChange="{{au.kostenOn}}"></label></sc-if>
               </div>
               <sc-for list="{{au.waarsch}}" as="aw" hint-placeholder-count="0"><span class="jdmelding">{{aw.t}}</span></sc-for>
               <span class="{{au.resCls}}">{{au.res}}</span>
@@ -1575,16 +1575,16 @@
           <sc-if value="{{jdMotorToon}}" hint-placeholder-val="{{ true }}">
             <span class="jdinfo">Kilometers en kosten elk jaar opnieuw invullen.</span>
             <div class="jdgrid">
-              <label class="jdveld"><span>Zakelijke km</span><input type="text" inputmode="numeric" value="{{jdM.zak}}" onChange="{{jdMOn.zak}}"></label>
-              <label class="jdveld"><span>Woon-werk km</span><input type="text" inputmode="numeric" value="{{jdM.ww}}" onChange="{{jdMOn.ww}}"></label>
-              <label class="jdveld"><span>Privé km</span><input type="text" inputmode="numeric" value="{{jdM.priv}}" onChange="{{jdMOn.priv}}"></label>
-              <label class="jdveld"><span>Aanschaf in dit jaar (excl. btw)</span><input type="text" inputmode="decimal" value="{{jdM.aanschaf}}" onChange="{{jdMOn.aanschaf}}"></label>
+              <label class="jdveld"><span>Zakelijke km</span><input type="text" inputmode="numeric" value="{{jdM.zak}}" data-k="m-zak" onChange="{{jdMOn.zak}}"></label>
+              <label class="jdveld"><span>Woon-werk km</span><input type="text" inputmode="numeric" value="{{jdM.ww}}" data-k="m-ww" onChange="{{jdMOn.ww}}"></label>
+              <label class="jdveld"><span>Privé km</span><input type="text" inputmode="numeric" value="{{jdM.priv}}" data-k="m-priv" onChange="{{jdMOn.priv}}"></label>
+              <label class="jdveld"><span>Aanschaf in dit jaar (excl. btw)</span><input type="text" inputmode="decimal" value="{{jdM.aanschaf}}" data-k="m-aanschaf" onChange="{{jdMOn.aanschaf}}"></label>
               <label class="jdveld"><span>Afschrijvingstermijn (jaren)</span><input type="text" inputmode="numeric" value="{{jdM.termijn}}" onChange="{{jdMOn.termijn}}"></label>
-              <label class="jdveld"><span>Afschrijvingskosten</span><input type="text" inputmode="decimal" value="{{jdM.afschr}}" onChange="{{jdMOn.afschr}}"></label>
-              <label class="jdveld"><span>Brandstof (excl. btw)</span><input type="text" inputmode="decimal" value="{{jdM.brandstof}}" onChange="{{jdMOn.brandstof}}"></label>
-              <label class="jdveld"><span>Motorrijtuigenbelasting</span><input type="text" inputmode="decimal" value="{{jdM.mrb}}" onChange="{{jdMOn.mrb}}"></label>
-              <label class="jdveld"><span>Reparatie, onderhoud, banden</span><input type="text" inputmode="decimal" value="{{jdM.onderhoud}}" onChange="{{jdMOn.onderhoud}}"></label>
-              <label class="jdveld"><span>Verzekering</span><input type="text" inputmode="decimal" value="{{jdM.verz}}" onChange="{{jdMOn.verz}}"></label>
+              <label class="jdveld"><span>Afschrijvingskosten</span><input type="text" inputmode="decimal" value="{{jdM.afschr}}" data-k="m-afschr" onChange="{{jdMOn.afschr}}"></label>
+              <label class="jdveld"><span>Brandstof (excl. btw)</span><input type="text" inputmode="decimal" value="{{jdM.brandstof}}" data-k="m-brandstof" onChange="{{jdMOn.brandstof}}"></label>
+              <label class="jdveld"><span>Motorrijtuigenbelasting</span><input type="text" inputmode="decimal" value="{{jdM.mrb}}" data-k="m-mrb" onChange="{{jdMOn.mrb}}"></label>
+              <label class="jdveld"><span>Reparatie, onderhoud, banden</span><input type="text" inputmode="decimal" value="{{jdM.onderhoud}}" data-k="m-onderhoud" onChange="{{jdMOn.onderhoud}}"></label>
+              <label class="jdveld"><span>Verzekering</span><input type="text" inputmode="decimal" value="{{jdM.verz}}" data-k="m-verz" onChange="{{jdMOn.verz}}"></label>
               <label class="jdveld"><span>Btw-tarief % (leeg = standaard)</span><input type="text" inputmode="decimal" value="{{jdM.tarief}}" onChange="{{jdMOn.tarief}}"></label>
             </div>
             <span class="jdres">{{jdMRes}}</span>
@@ -1597,7 +1597,7 @@
               <div class="jdkk"><b>{{fz.nr}}</b><button type="button" class="jddel" onClick="{{fz.del}}" aria-label="Fiets verwijderen">×</button></div>
               <div class="jdgrid">
                 <label class="jdveld"><span>Merk en model</span><input type="text" value="{{fz.f.model}}" onChange="{{fz.on.model}}"></label>
-                <label class="jdveld"><span>Consumentenprijs incl. btw</span><input type="text" inputmode="decimal" value="{{fz.f.prijs}}" onChange="{{fz.on.prijs}}"></label>
+                <label class="jdveld"><span>Consumentenprijs incl. btw</span><input type="text" inputmode="decimal" value="{{fz.f.prijs}}" data-k="{{fz.kp}}" onChange="{{fz.on.prijs}}"></label>
                 <label class="jdveld"><span>Datum aanschaf</span><input type="date" value="{{fz.f.aanschaf}}" onChange="{{fz.on.aanschaf}}"></label>
                 <label class="jdveld"><span>Datum ingebruikname</span><input type="date" value="{{fz.f.van}}" onChange="{{fz.on.van}}"></label>
                 <label class="jdveld"><span>Einddatum (leeg = actief)</span><input type="date" value="{{fz.f.tot}}" onChange="{{fz.on.tot}}"></label>
@@ -1636,11 +1636,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209o"></script>
-<script src="assets/xlsx.js?v=20261209o"></script>
-<script src="assets/jdcalc.js?v=20261209o"></script>
-<script src="assets/store.js?v=20261209o"></script>
-<script src="assets/jaardossier.js?v=20261209o"></script>
-<script src="assets/app.js?v=20261209o"></script>
+<script src="assets/runtime.js?v=20261209p"></script>
+<script src="assets/xlsx.js?v=20261209p"></script>
+<script src="assets/jdcalc.js?v=20261209p"></script>
+<script src="assets/store.js?v=20261209p"></script>
+<script src="assets/jaardossier.js?v=20261209p"></script>
+<script src="assets/app.js?v=20261209p"></script>
 </body>
 </html>
