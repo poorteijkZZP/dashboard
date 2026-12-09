@@ -150,7 +150,7 @@
     var selC = s.sel ? (s.clients || []).filter(function (x) { return x.id === s.sel; })[0] : null;
     if (selC) {
       var kj = s.kjdJaar || (JAAR - 1), basis = basisVan(app, selC.id);
-      Object.assign(out, { kjdJaar: String(kj), kjdJaren: [JAAR - 3, JAAR - 2, JAAR - 1, JAAR].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }),
+      Object.assign(out, { kjdJaar: String(kj), kjdJaren: [JAAR - 3, JAAR - 2, JAAR - 1, JAAR, JAAR + 1].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }),
         kjdKies: function (ev) { app.setState({ kjdJaar: parseInt(ev.target.value, 10) }); },
         kjdPg: function () { JDUI.open(app, selC, kj, 'pg', true); },
         kjdSp: function () { JDUI.spOpen(app, selC, kj); }, kjdSpGeen: !spUrl(basis, kj),
@@ -165,7 +165,7 @@
     if (!s.jd) return out;
     var jd = s.jd, client = (s.clients || []).filter(function (x) { return x.id === jd.id; })[0] || {};
     out.jdNaam = jd.naam; out.jdJaar = String(jd.jaar);
-    out.jdJaren = [JAAR - 3, JAAR - 2, JAAR - 1, JAAR].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; });
+    out.jdJaren = [JAAR - 3, JAAR - 2, JAAR - 1, JAAR, JAAR + 1].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; });
     out.jdKiesJaar = function (ev) { JDUI.open(app, client.id ? client : { id: jd.id, naam: jd.naam }, parseInt(ev.target.value, 10), jd.tab, jd.alleenPg); };
     out.jdSluit = function () { JDUI.sluit(app); };
     out.jdStop = function (ev) { ev.stopPropagation(); };

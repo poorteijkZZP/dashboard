@@ -1059,7 +1059,9 @@ class Component extends DCLogic {
     var isOpen = function (v) { return v !== null && v !== undefined && !v; };
     var jwOpenF = function (c) { return isOpen(c.c25) || isOpen(c.jw25) || isOpen(c.fp25) || isOpen(c.ib25); };
     var jwPas = { alles:function () { return true; }, open:jwOpenF, klaar:function (c) { return !jwOpenF(c); }, ctrl:function (c) { return isOpen(c.c25); }, jw:function (c) { return isOpen(c.jw25); }, fp:function (c) { return isOpen(c.fp25); }, ib:function (c) { return isOpen(c.ib25); } };
-    var jwLijst = jwVan.filter(jwPas[s.jwF] || jwOpenF).sort(function (x, y) { return x.naam.localeCompare(y.naam); });
+    // Zoeken: in alle klanten van het jaarwerk, los van collega en filter
+    var jwZoek = (s.jwQ || '').trim().toLowerCase();
+    var jwLijst = (jwZoek ? jwBasis.filter(function (c) { return c.naam.toLowerCase().indexOf(jwZoek) >= 0; }) : jwVan.filter(jwPas[s.jwF] || jwOpenF)).sort(function (x, y) { return x.naam.localeCompare(y.naam); });
     var telK = function (lst, k) { var n = lst.filter(function (c) { return c[k] !== null && c[k] !== undefined; }); return { klaar: n.filter(function (c) { return !!c[k]; }).length, tot: n.length }; };
     var jwStat = [['c25', 'Controle V&W ' + vj()], ['jw25', 'Jaarwerk ' + vj()], ['fp25', 'Fiscale positie ' + vj()], ['ib25', 'IB-aangifte ' + vj()]].map(function (x) {
       var t = telK(jwVan, x[0]), pct = t.tot ? Math.round(t.klaar / t.tot * 100) : 100;
@@ -1346,7 +1348,7 @@ class Component extends DCLogic {
       prevAllesLabel: (function () { for (var i = 0; i < WQ; i++) if (!(s.openQ && s.openQ[i])) return 'alles openklappen'; return 'alles dichtklappen'; })(),
       navJwCls: s.page === 'jaarwerk' ? 'ri on' : 'ri', goJw: function () { self.setState({ page:'jaarwerk', sel:null }); }, pageJw: s.page === 'jaarwerk',
       navSelCls: s.page === 'sel' ? 'ri on' : 'ri', goSel: function () { self.setState({ page:'sel', sel:null }); }, pageSel: s.page === 'sel',
-      jwExport: jwExport, jwTitel: 'Jaarwerk en IB ' + vj(), jwStat: jwStat, jwRows: jwRows, jwLeeg: jwRows.length === 0, jwCount: jwRows.length + ' klanten',
+      jwExport: jwExport, jwQ: s.jwQ || '', onJwQ: function (ev) { self.setState({ jwQ: ev.target.value }); }, jwZoekt: !!jwZoek, jwZoekTxt: jwZoek ? 'Zoekresultaat in alle klanten, los van collega en filter' : '', jwTitel: 'Jaarwerk en IB ' + vj(), jwStat: jwStat, jwRows: jwRows, jwLeeg: jwRows.length === 0, jwCount: jwRows.length + ' klanten',
       jwWieKnoppen: [{ v:'alle', l:'Iedereen', init:'', heeftAv:false, av:'' }].concat(ADMINS.map(function (a) { return { v:a, l:a, init:initial(a), heeftAv:true, av:avS(a) }; })).map(function (x) { var n = jwBasis.filter(function (c) { return x.v === 'alle' || c.admin === x.v; }).filter(function (c) { return jwOpen(c) || ibOpen(c) || (c.c25 === false && !c.j25na); }).length; return Object.assign(x, { n:n, cls: jwWie === x.v ? 'wiek on' : 'wiek', pick:function () { self.setState({ jwWie:x.v }); } }); }),
       jwWie: jwWie, onJwWie: function (ev) { self.setState({ jwWie:ev.target.value }); },
       jwKnoppen: [['ctrl','Controle open'],['jw','Jaarwerk open'],['fp','Fiscale positie open'],['ib','IB open'],['open','Alles wat open is'],['klaar','Klaar'],['alles','Alle klanten']].map(function (x) { return { l:x[0] === 'alles' || x[0] === 'open' || x[0] === 'klaar' ? x[1] : x[1], n: jwVan.filter(jwPas[x[0]]).length, cls: s.jwF === x[0] ? 'jwknop on' : 'jwknop', pick:function () { self.setState({ jwF:x[0] }); } }; }),

@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209m">
-<script src="assets/thema.js?v=20261209m"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209n">
+<script src="assets/thema.js?v=20261209n"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1391,7 +1391,8 @@
   <sc-if value="{{pageJw}}" hint-placeholder-val="{{ false }}">
     <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 16px">
       <div style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 320px">
-        <h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.01em">{{jwTitel}}</h1>
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap"><h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.01em">{{jwTitel}}</h1>
+          <label class="jwzoek"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input type="search" placeholder="Zoek klant" aria-label="Zoek klant in jaarwerk" value="{{jwQ}}" onChange="{{onJwQ}}"></label></div>
         <span style="font-size: 13px; color: var(--tx-5e5e5e)">Klik = gedaan aan/uit, rechtsklik = meer. Klik op een naam voor het klantscherm.</span>
       </div>
     </div>
@@ -1419,7 +1420,7 @@
       </sc-for>
     </div>
     <section class="card" style="overflow: hidden">
-      <div style="padding: 10px 16px; border-bottom: 1px solid var(--ln-e4e2df); font-size: 13px; color: var(--tx-5e5e5e); display: flex; align-items: center; gap: 12px">{{jwCount}}
+      <div style="padding: 10px 16px; border-bottom: 1px solid var(--ln-e4e2df); font-size: 13px; color: var(--tx-5e5e5e); display: flex; align-items: center; gap: 12px">{{jwCount}}<sc-if value="{{jwZoekt}}" hint-placeholder-val="{{ false }}"><span style="color: var(--tx-b35a00); font-weight: 600">{{jwZoekTxt}}</span></sc-if>
         <button type="button" class="btn" style="min-height: 34px; font-size: 13px" onClick="{{jwExport}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Excel</button>
       </div>
       <sc-for list="{{jwRows}}" as="jr" hint-placeholder-count="5">
@@ -1634,11 +1635,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209m"></script>
-<script src="assets/xlsx.js?v=20261209m"></script>
-<script src="assets/jdcalc.js?v=20261209m"></script>
-<script src="assets/store.js?v=20261209m"></script>
-<script src="assets/jaardossier.js?v=20261209m"></script>
-<script src="assets/app.js?v=20261209m"></script>
+<script src="assets/runtime.js?v=20261209n"></script>
+<script src="assets/xlsx.js?v=20261209n"></script>
+<script src="assets/jdcalc.js?v=20261209n"></script>
+<script src="assets/store.js?v=20261209n"></script>
+<script src="assets/jaardossier.js?v=20261209n"></script>
+<script src="assets/app.js?v=20261209n"></script>
 </body>
 </html>

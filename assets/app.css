@@ -859,3 +859,5 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .jdconflict{display:flex;flex-direction:column;gap:8px}.jdcknop{display:flex;gap:8px;flex-wrap:wrap}
 .hmtag{margin-left:6px;font-size:10.5px;font-weight:700;color:var(--tx-b35a00);background:var(--bg-fff2e5);padding:1px 6px;border-radius:999px}
 .hmcel{display:flex;align-items:center;gap:8px}.hmtxt{font-size:11.5px;color:var(--tx-8e8e8e)}.hmreset{border:0;background:none;color:var(--tx-1f4e8c);text-decoration:underline;font-size:12px;cursor:pointer;padding:0}
+.jwzoek{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:40px;border:1px solid var(--ln-d0ccc6);border-radius:10px;background:var(--bg-ffffff);color:var(--tx-8e8e8e);width:280px;box-sizing:border-box}
+.jwzoek input{border:0;outline:none;background:transparent;font-size:14px;width:100%;min-height:38px;color:var(--tx-2b2b2b)}
