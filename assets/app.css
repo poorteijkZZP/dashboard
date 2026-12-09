@@ -834,3 +834,14 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .jdopen:hover{color:var(--tx-8a3f00);background:var(--bg-fff8f1)}
 .jwrow{grid-template-columns:28px minmax(200px,340px) 1fr}
 .jwtiles{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+.jwrow .jdknop.open{background:var(--bg-f7f5f2);border:1px dashed var(--ln-d0ccc6);color:var(--tx-3a3a3a);font-weight:600;gap:6px}
+.jwrow .jdknop.open svg{color:var(--tx-8e8e8e)}
+.jwrow .jdknop.open:hover:not(:disabled){border-style:solid;border-color:var(--ln-ff8000);color:var(--tx-8a3f00);background:var(--bg-fff8f1)}
+.jwrow .jdknop.open:hover:not(:disabled) svg{color:var(--tx-8a3f00)}
+.tringknop{all:unset;display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 6px;margin:-4px -6px;border-radius:8px;box-sizing:border-box}
+.tringknop:hover{background:var(--bg-fff8f1)}
+.tringknop:focus-visible{outline:2px solid var(--ln-ff8000)}
+.rbknop{all:unset;display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:10px;padding:4px 6px;margin:-4px -6px}
+.rbknop:hover{background:var(--bg-fff8f1)}
+.rbknop:focus-visible{outline:2px solid var(--ln-ff8000)}

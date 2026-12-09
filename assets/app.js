@@ -975,7 +975,16 @@ class Component extends DCLogic {
     werkSecties[werkSecties.length - 1].vt = 'klanten';
     werkSecties[werkSecties.length - 1].geenBalk = true;
     werkSecties.forEach(function (x) { x.toonBalk = !x.geenBalk; });
-    var teamM = [['n','Klanten'],['ctrlR', WQ > 0 ? 'Controle Q' + WQ : 'Controle'],['adm','Administratie ' + peilLabel()],['btwR','Btw Q' + (WQ + 1)],['rond','Q' + (WQ + 1) + ' rond'],['c25R','Controle ' + vj()],['jwR','Jaarwerk ' + vj()],['ibR','IB ' + vj()],['wacht','Wacht op klant']];
+    // Van Vandaag naar het juiste overzicht voor een collega (of iedereen)
+    var naarPost = function (admin, kolom) {
+      var a = admin && admin !== 'alle' ? admin : 'alle';
+      var jw = { c25R:'ctrl', jwR:'jw', ibR:'ib' }[kolom];
+      if (jw) { self.setState({ page:'jaarwerk', sel:null, jwWie:a, jwF:jw }); return; }
+      var f = { n:['alles', ''], ctrlR:['ctrl', ''], adm:['achter', ''], btwR:['alles', 'btw' + WQ], rond:['alles', 'nietrond'], wacht:['wacht', ''] }[kolom] || ['alles', ''];
+      self.setState({ page:'klanten', sel:null, scope:'alle', adminF:a, bankF:'alle', q:'', filter:f[0], openF:f[1] });
+      try { window.scrollTo(0, 0); } catch (e) {}
+    };
+    var teamM = [['n','Klanten'],['ctrlR', WQ > 0 ? 'Controle Q' + WQ : 'Controle'],['adm','Administratie ' + peilLabel()],['btwR','Btw Q' + (WQ + 1)],['rond','Q' + (WQ + 1) + ' rond'],['c25R','Controle V&W ' + vj()],['jwR','Jaarwerk ' + vj()],['ibR','IB ' + vj()],['wacht','Wacht op klant']];
     var teamRaw = ADMINS.map(function (a) {
       var kl = all.filter(function (c) { return lopend(c) && c.admin === a; });
       var cnt = function (f) { return kl.filter(f).length; };
@@ -995,15 +1004,15 @@ class Component extends DCLogic {
       if (wie === 'alle') {
         return { toon:true, titel:'Q' + (WQ + 1) + ' rond', sub:'klanten waarvan het hele lopende kwartaal klaar is',
           pct: teamP + '%', l:'team', stijl: ringStijl(teamP, ringKleur(teamP)), getal: teamR, van: 'van ' + alleL.length, regel1: 'nog ' + (alleL.length - teamR) + ' te gaan', regel2: dl,
-          klein: teamRaw.filter(function (r) { return r.n > 0; }).map(function (r) { var p = pc(r.rond, r.n); return { pct: p + '%', stijl: ringStijl(p, ringKleur(p)), l: r.a, sub: r.rond + ' van ' + r.n + ' rond' }; }),
+          klein: teamRaw.filter(function (r) { return r.n > 0; }).map(function (r) { var p = pc(r.rond, r.n); return { go:function () { naarPost(r.a, 'rond'); }, tit:'Bekijk wat bij ' + r.a + ' nog open is in Q' + (WQ + 1), pct: p + '%', stijl: ringStijl(p, ringKleur(p)), l: r.a, sub: r.rond + ' van ' + r.n + ' rond' }; }),
           hasTeam:false, team:{} };
       }
       var mr = mijn.filter(function (c) { return kwRond(c, WQ); }).length, mp = pc(mr, mijn.length), sw = kwSoorten(mijn, WQ);
-      var soort = function (l, x, leegTxt) { var p = pc(x[0], x[1]); return { pct: p + '%', stijl: ringStijl(p, 'var(--bg-ff8000)'), l:l, sub: x[1] ? x[0] + ' van ' + x[1] : leegTxt }; };
+      var soort = function (l, x, leegTxt, kol) { var p = pc(x[0], x[1]); return { pct: p + '%', stijl: ringStijl(p, 'var(--bg-ff8000)'), l:l, sub: x[1] ? x[0] + ' van ' + x[1] : leegTxt, go:function () { naarPost(wie, kol); }, tit:'Bekijk ' + l.toLowerCase() + ' van ' + (wie === role ? 'jou' : wie) }; };
       var mLop = mijn.filter(lopend);
-      var klein = [soort('Administratie ' + peilLabel(), [mLop.filter(function (c) { return !isAchter(c); }).length, mLop.length], 'n.v.t.')];
-      if (WQ > 0) klein.push(soort('Controle Q' + WQ, sw.ctrl, 'n.v.t.'));
-      klein.push(soort('Btw Q' + (WQ + 1), sw.btw, 'n.v.t.'));
+      var klein = [soort('Administratie ' + peilLabel(), [mLop.filter(function (c) { return !isAchter(c); }).length, mLop.length], 'n.v.t.', 'adm')];
+      if (WQ > 0) klein.push(soort('Controle Q' + WQ, sw.ctrl, 'n.v.t.', 'ctrlR'));
+      klein.push(soort('Btw Q' + (WQ + 1), sw.btw, 'n.v.t.', 'btwR'));
       return { toon:true, titel: (wie === role ? 'Jouw' : 'Werkvoorraad ' + initial(wie)) + ' Q' + (WQ + 1), sub:'klanten waarvan het hele lopende kwartaal klaar is',
         pct: mp + '%', l:'rond', stijl: ringStijl(mp, ringKleur(mp)), getal: mr, van: 'van ' + mijn.length + ' klanten', regel1: 'nog ' + (mijn.length - mr) + ' te gaan', regel2: dl,
         klein: klein, hasTeam:true, team:{ pct: teamP + '%', stijl: ringStijl(teamP, 'var(--bg-8e8780)'), l:'Heel het team', sub: teamR + ' van ' + alleL.length + ' rond' } };
@@ -1013,10 +1022,11 @@ class Component extends DCLogic {
       teamRaw.forEach(function (r) { t.n += r.n; t.wacht += r.wacht; t.rond += r.rond; teamM.forEach(function (m) { if (Array.isArray(t[m[0]])) { t[m[0]][0] += r[m[0]][0]; t[m[0]][1] += r[m[0]][1]; } }); });
       return t; })();
     var team = teamRaw.concat([teamTot]).map(function (r) { var tot = r === teamTot; return { a:r.a, init: tot ? 'Σ' : initial(r.a), avS: tot ? '' : avS(r.a), pick:function () { self.setState({ werkWie: tot ? 'alle' : r.a }); }, cls: tot ? 'teamrow totaal' : wie === r.a ? 'teamrow on' : 'teamrow', cells: teamM.map(function (m) {
-      if (m[0] === 'n') return { isRing:false, isGetal:true, v:r.n, sub:'klanten' };
-      if (m[0] === 'wacht') return { isRing:false, isGetal:true, v:r.wacht, sub: r.wacht === 1 ? 'klant' : 'klanten' };
-      if (m[0] === 'rond') return teamRing([r.rond, r.n]);
-      return teamRing(r[m[0]]);
+      var go = function () { naarPost(tot ? 'alle' : r.a, m[0]); }, tit = 'Bekijk ' + m[1].toLowerCase() + ' van ' + (tot ? 'iedereen' : r.a);
+      if (m[0] === 'n') return { isRing:false, isGetal:true, v:r.n, sub:'klanten', go:go, tit:tit };
+      if (m[0] === 'wacht') return { isRing:false, isGetal:true, v:r.wacht, sub: r.wacht === 1 ? 'klant' : 'klanten', go:go, tit:tit };
+      if (m[0] === 'rond') return Object.assign(teamRing([r.rond, r.n]), { go:go, tit:tit });
+      return Object.assign(teamRing(r[m[0]]), { go:go, tit:tit });
     }) }; });
     var exportWerk = function () {
       var sh = werkSecties.map(function (sc) { return { name:sc.titel, rows:[['Klant','Administrateur','Wat']].concat(sc.items.map(function (x) { return [x.naam, x.admin, (x.pillL ? x.pillL + ': ' : '') + x.info]; })) }; });
@@ -1342,7 +1352,7 @@ class Component extends DCLogic {
       werkTitel: wie === 'alle' ? 'Werkvoorraad' : (wie === role ? 'Mijn werkvoorraad' : 'Werkvoorraad van ' + wie),
       werkSub: mijn.length + ' lopende klanten · administratie telt als achterstand ' + peilLabel() + ' · ' + JAAR,
       ringBlok: ringBlok, ringen: false, geenRingen: false,
-      werkSecties: werkSecties, todoTegels: werkSecties.map(function (x) { return { spring: function () { var el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, l:(function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(x.titel.replace(/^\d\. /, '')), n:x.todo, cls: x.todo ? (x.id === 'wacht' ? 'tdt w' : 'tdt') : 'tdt nul' }; }), todoTotaal: werkSecties.filter(function (x) { return x.id !== 'wacht'; }).reduce(function (t, x) { return t + x.todo; }, 0), exportWerk: exportWerk, exportKlanten: exportKlanten,
+      werkSecties: werkSecties, todoTegels: werkSecties.map(function (x) { return { spring: beheer ? function () { naarPost(wie, { achter:'adm', ctrl:'ctrlR', btw:'btwR', c25:'c25R', jw:'jwR', ib:'ibR', wacht:'wacht' }[x.id]); } : function () { var el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, l:(function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(x.titel.replace(/^\d\. /, '')), n:x.todo, cls: x.todo ? (x.id === 'wacht' ? 'tdt w' : 'tdt') : 'tdt nul' }; }), todoTotaal: werkSecties.filter(function (x) { return x.id !== 'wacht'; }).reduce(function (t, x) { return t + x.todo; }, 0), exportWerk: exportWerk, exportKlanten: exportKlanten,
       team: team, teamKop: teamM.map(function (m) { return { l:m[1] }; }), toonTeam: beheer, geenTeam: !beheer,
       bJaarCls: bCls('jaar'), bJaar: goSub('jaar'), showJaar: s.bsub === 'jaar',
       volgendJaar: String(s.jaar + 1), huidigJaar: String(s.jaar),

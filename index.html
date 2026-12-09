@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209f">
-<script src="assets/thema.js?v=20261209f"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209g">
+<script src="assets/thema.js?v=20261209g"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -165,7 +165,7 @@
           </div>
           <div class="rbklein">
             <sc-for list="{{ringBlok.klein}}" as="rk" hint-placeholder-count="3">
-              <div class="rbitem"><span class="ring" style="{{rk.stijl}}"><b>{{rk.pct}}</b></span><div><div class="rbl">{{rk.l}}</div><div class="rbsub">{{rk.sub}}</div></div></div>
+              <button type="button" class="rbitem rbknop" title="{{rk.tit}}" disabled="{{rk.geenGo}}" onClick="{{rk.go}}"><span class="ring" style="{{rk.stijl}}"><b>{{rk.pct}}</b></span><div><div class="rbl">{{rk.l}}</div><div class="rbsub">{{rk.sub}}</div></div></button>
             </sc-for>
           </div>
           <sc-if value="{{ringBlok.hasTeam}}" hint-placeholder-val="{{ false }}">
@@ -177,7 +177,7 @@
     <sc-if value="{{toonTeam}}" hint-placeholder-val="{{ true }}">
       <section class="card" style="overflow: hidden">
         <div style="padding: 12px 16px; border-bottom: 1px solid var(--ln-e4e2df); display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
-          <span style="font-size: 15px; font-weight: 800">Team in één oogopslag</span>
+          <span style="font-size: 15px; font-weight: 800">Team in één oogopslag</span><span style="font-size: 12.5px; color: var(--tx-8e8e8e)">klik op een ring of getal voor de klanten erachter</span>
           <span style="flex: 1 1 auto"></span>
       <button type="button" class="btn" style="min-height: 34px; font-size: 13px" onClick="{{exportWerk}}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
@@ -195,10 +195,10 @@
               <div class="{{tm.cls}}">
                 <div class="cell"><button type="button" class="name" onClick="{{tm.pick}}"><span class="av" style="{{tm.avS}}">{{tm.init}}</span>{{tm.a}}</button></div>
                 <sc-for list="{{tm.cells}}" as="tc" hint-placeholder-count="7">
-                  <div class="cell tring">
+                  <div class="cell tring"><button type="button" class="tringknop" title="{{tc.tit}}" onClick="{{tc.go}}">
                     <sc-if value="{{tc.isRing}}" hint-placeholder-val="{{ true }}"><span class="ring klein" style="{{tc.stijl}}"><b>{{tc.pct}}</b></span><span class="trtxt">{{tc.txt}}</span></sc-if>
                     <sc-if value="{{tc.isGetal}}" hint-placeholder-val="{{ false }}"><b class="trget">{{tc.v}}</b><span class="trtxt">{{tc.sub}}</span></sc-if>
-                  </div>
+                  </button></div>
                 </sc-for>
               </div>
             </sc-for>
@@ -207,6 +207,7 @@
       </section>
     </sc-if>
 
+    <sc-if value="{{geenTeam}}" hint-placeholder-val="{{ true }}">
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start">
       <sc-for list="{{werkSecties}}" as="ws" hint-placeholder-count="4">
         <section class="card" style="overflow: hidden; scroll-margin-top: 16px" id="sec-{{ws.id}}">
@@ -247,6 +248,7 @@
         </section>
       </sc-for>
     </div>
+    </sc-if>
   </sc-if>
 
   <sc-if value="{{pageKlanten}}" hint-placeholder-val="{{ true }}">
@@ -1420,8 +1422,8 @@
           <div class="jwtiles">
             <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for><button type="button" class="jdopen" onClick="{{jr.fisc}}" title="Fiscale positie openen" aria-label="Fiscale positie openen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
             <sc-for list="{{jr.tileIb}}" as="tt" hint-placeholder-count="1"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
-            <button type="button" class="jdknop jwt" onClick="{{jr.prive}}" title="Privégebruik auto, motor en fiets">Privégebruik</button>
-            <button type="button" class="jdknop jwt" disabled="{{jr.spGeen}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button>
+            <button type="button" class="jdknop jwt open" onClick="{{jr.prive}}" title="Privégebruik openen (niet af te vinken)">Privégebruik<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
+            <button type="button" class="jdknop jwt open" disabled="{{jr.spGeen}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}">SharePoint<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
           </div>
         </div>
       </sc-for>
@@ -1621,11 +1623,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209f"></script>
-<script src="assets/xlsx.js?v=20261209f"></script>
-<script src="assets/jdcalc.js?v=20261209f"></script>
-<script src="assets/store.js?v=20261209f"></script>
-<script src="assets/jaardossier.js?v=20261209f"></script>
-<script src="assets/app.js?v=20261209f"></script>
+<script src="assets/runtime.js?v=20261209g"></script>
+<script src="assets/xlsx.js?v=20261209g"></script>
+<script src="assets/jdcalc.js?v=20261209g"></script>
+<script src="assets/store.js?v=20261209g"></script>
+<script src="assets/jaardossier.js?v=20261209g"></script>
+<script src="assets/app.js?v=20261209g"></script>
 </body>
 </html>
