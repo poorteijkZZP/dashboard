@@ -122,6 +122,7 @@
       : fp.methode === '80%-methode' ? (num(fp.relatie) + num(fp.repr) + num(fp.lunch)) * T.nagk : 0;
     var I = investeringen(inv, T), D = desinvesteringen(des, T);
     var o = {};
+    o.resultaat = num(fp.resultaat); o.boetes = num(fp.boetes); o.overig = num(fp.overig);
     o.gemengd = gem;
     o.resultaatNa = num(fp.resultaat) + gem + num(fp.boetes) + num(fp.overig);
     o.kia = I.kia; o.mia = I.mia; o.eia = I.eia; o.desinv = D.totaal; o.kiaGrondslag = I.grondslag;

@@ -9,6 +9,17 @@
     ['fp', 'Fiscale positie'], ['pg', 'Privégebruik']];
   var STATUS = [['wacht', 'Wacht op klant'], ['gereed', 'Gereed'], ['nvt', 'N.v.t.']];
   var timers = {};
+  // Adres van de jaardossiermap: sjabloon met {klant} en {jaar}, plus de submap per specificatie (Beheer > Jaardossier)
+  function spUrl(sp, klantMap, jaar, sub) {
+    if (!sp || !sp.url) return '';
+    var u = sp.url.replace(/\{klant\}/g, encodeURIComponent(klantMap).replace(/%2F/gi, '/')).replace(/\{jaar\}/g, String(jaar)).replace(/\/+$/, '');
+    return sub ? u + '/' + encodeURIComponent(sub) : u;
+  }
+  function laadSp(app) {
+    if (app.state.jdSp || app.__jdSpLaden) return;
+    app.__jdSpLaden = true;
+    STORE.loadJdSp().then(function (v) { app.__jdSpLaden = false; app.setState({ jdSp: v || { url: '', mappen: {} } }); }).catch(function () { app.__jdSpLaden = false; app.setState({ jdSp: { url: '', mappen: {} } }); });
+  }
 
   function eur(v, dec) {
     if (v === null || v === undefined || v === '' || isNaN(v)) return '';
@@ -35,7 +46,7 @@
   function schrijf(app, deel) {
     var jd = app.state.jd; if (!jd) return Promise.resolve();
     delete timers[deel];
-    var p = deel === 'vervoer' ? STORE.saveVervoer(jd.id, { autos: jd.vervoer.autos, fietsen: jd.vervoer.fietsen })
+    var p = deel === 'vervoer' ? STORE.saveVervoer(jd.id, { autos: jd.vervoer.autos, fietsen: jd.vervoer.fietsen, sp_klant: jd.vervoer.sp_klant || null })
       : (function () { var x = {}; x[deel] = jd.nu[deel]; return STORE.saveJd(jd.id, jd.jaar, x); })();
     return p.then(function () { zetJd(app, function (j) { j.bewaard = 'Opgeslagen ' + tijd(new Date()); }); })
       .catch(function (e) { zetJd(app, function (j) { j.bewaard = ''; }); app.setState({ saveErr: 'Jaardossier opslaan mislukt: ' + e.message + '. Is schema.sql al opnieuw uitgevoerd?' }); });
@@ -54,7 +65,7 @@
     jaar = jaar || (JAAR - 1);
     flush(app).then(function () {
       app.setState({ jd: { id: c.id, naam: c.naam, jaar: jaar, tab: tab || (app.state.jd && app.state.jd.tab) || 'spec', laden: true, bewaard: '' } });
-      laadParams(app);
+      laadParams(app); laadSp(app);
       STORE.loadJd(c.id, jaar).then(function (r) {
         r.nu.specs = r.nu.specs || {}; r.nu.fp = r.nu.fp || {}; r.nu.inv = r.nu.inv || []; r.nu.des = r.nu.des || []; r.nu.motor = r.nu.motor || {};
         r.vervoer.autos = r.vervoer.autos || []; r.vervoer.fietsen = r.vervoer.fietsen || [];
@@ -73,7 +84,7 @@
     out.bFiscCls = s.bsub === 'fisc' ? 'sub on' : 'sub';
     out.bFisc = function () { app.setState({ bsub: 'fisc', mutMode: 'menu', editId: null, err: '', mutMsg: '' }); };
     out.showFisc = s.bsub === 'fisc' && s.page === 'beheer';
-    if (out.showFisc) { laadParams(app); Object.assign(out, beheerVals(app, s)); }
+    if (out.showFisc) { laadParams(app); laadSp(app); Object.assign(out, beheerVals(app, s), spBeheer(app, s)); }
     if (!s.jd) return out;
     var jd = s.jd, client = (s.clients || []).filter(function (x) { return x.id === jd.id; })[0] || {};
     out.jdNaam = jd.naam; out.jdJaar = String(jd.jaar);
@@ -109,7 +120,8 @@
 
   // ---- Balansspecificaties
   function specVals(app, jd, client) {
-    var sp = jd.nu.specs, klaar = 0;
+    var sp = jd.nu.specs, klaar = 0, SP = app.state.jdSp || { url: '', mappen: {} }, kMap = (jd.vervoer && jd.vervoer.sp_klant) || jd.naam;
+    var open = function (u) { return function () { if (u) window.open(u, '_blank', 'noopener'); }; };
     var rows = SPECS.map(function (x) {
       var cur = sp[x[0]] || {}, st = cur.st || 'open';
       if (st === 'gereed' || st === 'nvt') klaar++;
@@ -117,6 +129,8 @@
         l: x[1], st: st, rijCls: 'jdspec s-' + st,
         wie: cur.wie ? (cur.wie + ' · ' + datumNl(cur.op)) : '',
         heeftGa: x[0] === 'fp' || x[0] === 'pg', ga: function () { zetJd(app, function (j) { j.tab = x[0]; }); },
+        map: open(spUrl(SP, kMap, jd.jaar, (SP.mappen || {})[x[0]] || x[1])), geenMap: !SP.url,
+        mapTitel: SP.url ? 'Open de map ' + ((SP.mappen || {})[x[0]] || x[1]) + ' op SharePoint' : 'Stel eerst het adres van de jaardossiermap in bij Beheer > Jaardossier',
         nt: cur.nt || '',
         onNt: function (ev) { var v = ev.target.value; zetJd(app, function (j) { var n = Object.assign({}, j.nu.specs); n[x[0]] = Object.assign({}, n[x[0]] || {}, { nt: v }); j.nu = Object.assign({}, j.nu, { specs: n }); }); bewaar(app, 'specs'); },
         opts: STATUS.map(function (o) {
@@ -130,8 +144,11 @@
       };
     });
     var geenVervoer = client && !client.pers && !client.best && !client.motor && !client.fiets;
-    return { jdSpecs: rows, jdSpecTel: klaar + ' van ' + SPECS.length + ' afgerond', jdSpecPct: 'width: ' + Math.round(klaar / SPECS.length * 100) + '%',
-      jdSpecHint: geenVervoer ? 'Volgens de klantkaart heeft deze klant geen auto, motor of fiets in de onderneming.' : '', jdHeeftSpecHint: !!geenVervoer };
+    var urlJaar = spUrl(SP, kMap, jd.jaar);
+    var spOut = { jdSpUrl: urlJaar, jdSpOpen: open(urlJaar), jdSpGeen: !SP.url, jdSpKlant: (jd.vervoer && jd.vervoer.sp_klant) || '', jdSpKlantPh: jd.naam,
+      jdSpKlantOn: function (ev) { var v = ev.target.value; zetJd(app, function (j) { j.vervoer = Object.assign({}, j.vervoer, { sp_klant: v }); }); bewaar(app, 'vervoer'); } };
+    return Object.assign(spOut, { jdSpecs: rows, jdSpecTel: klaar + ' van ' + SPECS.length + ' afgerond', jdSpecPct: 'width: ' + Math.round(klaar / SPECS.length * 100) + '%',
+      jdSpecHint: geenVervoer ? 'Volgens de klantkaart heeft deze klant geen auto, motor of fiets in de onderneming.' : '', jdHeeftSpecHint: !!geenVervoer });
   }
 
   // ---- Fiscale positie
@@ -149,14 +166,14 @@
     out.jdHeeftVorig = !!V; out.jdCalcCls = V ? 'jdcalc vorig' : 'jdcalc'; out.jdVorigJaar = String(jd.jaar - 1);
     var r = function (l, k, cls, neg) { return { l: l, v: eur(neg ? -R[k] : R[k]), vv: V ? eur(neg ? -V[k] : V[k]) : '', cls: cls || 'jdr' }; };
     out.jdCalc = [
-      r('Resultaat uit onderneming (AFAS)', null), r('Niet-aftrekbaar deel gemengde kosten', 'gemengd'), r('Bedrijfsresultaat na correcties', 'resultaatNa', 'jdr sub'),
+      r('Resultaat uit onderneming (AFAS)', 'resultaat'), r('Niet-aftrekbaar deel gemengde kosten', 'gemengd'), r('Niet-aftrekbare boetes', 'boetes'), r('Overige fiscale correcties', 'overig'),
+      r('Bedrijfsresultaat na correcties', 'resultaatNa', 'jdr sub'),
       r('KIA', 'kia', 'jdr', true), r('MIA', 'mia', 'jdr', true), r('EIA', 'eia', 'jdr', true), r('Desinvesteringsbijtelling', 'desinv'),
       r('Winst vóór ondernemersaftrek', 'voorOa', 'jdr sub'),
       r('Zelfstandigenaftrek', 'za', 'jdr', true), r('Startersaftrek', 'sa', 'jdr', true), r('Overige ondernemersaftrek', 'overigOa', 'jdr', true),
       r('Winst na ondernemersaftrek', 'naOa', 'jdr sub'), r('MKB-winstvrijstelling (' + pct(T.mkb) + ')', 'mkb', 'jdr', true),
       r('Belastbare winst uit onderneming', 'belastbaar', 'jdr tot')
     ];
-    out.jdCalc[0].v = eur(C.num(fp.resultaat)); out.jdCalc[0].vv = V ? eur(C.num((jd.vorig.fp || {}).resultaat)) : '';
     out.jdGemTxt = fp.methode === 'Drempelmethode' ? 'Drempel ' + eur(T.drempel) + ': niet aftrekbaar ' + eur(R.gemengd) : 'Niet aftrekbaar ' + pct(T.nagk) + ' van ' + eur(C.num(fp.relatie) + C.num(fp.repr) + C.num(fp.lunch)) + ' = ' + eur(R.gemengd);
     out.jdCompleet = R.compleet ? 'Invoer compleet' : 'Nog niet compleet: ' + [
       C.num(fp.resultaat) === 0 && !fp.resultaat ? 'resultaat' : '', !fp.uren ? 'urencriterium' : '', !fp.starter ? 'startersaftrek' : '',
@@ -185,7 +202,8 @@
     out.jdDesAdd = function () { voegToe(app, 'des', { oms: '', datum: '', bedrag: '', aanschaf: '', pct: '', eerder: '', binnen5: 'Ja' }); };
     out.jdDesTxt = 'Bijtelling alleen als de verkopen binnen 5 jaar samen meer zijn dan ' + eur(T.desDrempel) + '.';
 
-    out.jdPdf = function () { maakPdf(app, R, V, T); };
+    out.jdPdf = function () { pdfFp(app, R, V, T); };
+    out.jdXlsFp = function () { xlsFp(app, R, V, T); };
     var pdf = jd.nu.pdf;
     out.jdPdfInfo = pdf && pdf.op ? 'Laatste PDF: ' + datumNl(pdf.op) + ' door ' + pdf.wie + '.' : 'Nog geen PDF gemaakt.';
     return out;
@@ -257,10 +275,12 @@
     out.jdMotorStart = function () { zetJd(app, function (j) { j.motorOpen = true; }); };
     out.jdMRes = 'Totaal ' + R.motor.km.toLocaleString('nl-NL') + ' km · kosten ' + eur(R.motor.kosten) + ' · ' + eur(R.motor.perKm, true) + ' per km · privégebruik IB ' + eur(R.motor.ib) + ' · btw ' + eur(R.motor.btw);
     out.jdPgGeenTar = !T;
+    out.jdPdfPg = function () { pdfPg(app, R, T); };
+    out.jdXlsPg = function () { xlsPg(app, R, T); };
     return out;
   }
 
-  // ---------------------------------------------------------------- PDF fiscale positie
+  // ---------------------------------------------------------------- Export: PDF en Excel
   function laadScript(src) {
     return new Promise(function (ok, nok) {
       if (window.PDFLib) return ok();
@@ -268,83 +288,163 @@
       document.head.appendChild(el);
     });
   }
-  function maakPdf(app, R, V, T) {
-    var jd = app.state.jd, fp = jd.nu.fp, ik = wie(app), nu = new Date();
+  function bestand(jd, soort, ext) { return (soort + ' ' + jd.jaar + ' ' + jd.naam).replace(/[\\/:*?"<>|]/g, '') + '.' + ext; }
+  function download(bytes, naam, type) {
+    var url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes], { type: type })), a = document.createElement('a');
+    a.href = url; a.download = naam; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  // Gemeenschappelijke PDF-opmaak: logo, titel, klant, regels, tabellen, voettekst, schone metadata
+  function pdfBasis(app, titel, sub, bouw) {
+    var jd = app.state.jd, ik = wie(app), nu = new Date();
     zetJd(app, function (j) { j.bewaard = 'PDF maken…'; });
-    Promise.all([laadScript('assets/vendor/pdf-lib.min.js?v=1'), fetch('assets/logo.png').then(function (r) { return r.arrayBuffer(); }).catch(function () { return null; })]).then(function (res) {
+    return Promise.all([laadScript('assets/vendor/pdf-lib.min.js?v=1'), fetch('assets/logo.png').then(function (r) { return r.arrayBuffer(); }).catch(function () { return null; })]).then(function (res) {
       var L = window.PDFLib;
       return L.PDFDocument.create().then(function (doc) {
         return Promise.all([doc.embedFont(L.StandardFonts.Helvetica), doc.embedFont(L.StandardFonts.HelveticaBold), res[1] ? doc.embedPng(res[1]).catch(function () { return null; }) : null]).then(function (f) {
           var font = f[0], vet = f[1], logo = f[2];
           var oranje = L.rgb(1, 0.5, 0), grijs = L.rgb(0.37, 0.37, 0.37), zwart = L.rgb(0.1, 0.1, 0.1), lijn = L.rgb(0.89, 0.886, 0.875);
-          var page = doc.addPage([595.28, 841.89]), y = 790, X = 50, B = 545;
-          function tekst(t, x, yy, o) { o = o || {}; page.drawText(String(t), { x: x, y: yy, size: o.s || 10, font: o.b ? vet : font, color: o.c || zwart }); }
-          function rechts(t, xr, yy, o) { o = o || {}; var w = (o.b ? vet : font).widthOfTextAtSize(String(t), o.s || 10); tekst(t, xr - w, yy, o); }
-          function nieuwePagina() { page = doc.addPage([595.28, 841.89]); y = 790; }
-          function ruimte(h) { if (y - h < 70) nieuwePagina(); }
-          if (logo) { var sc = 150 / logo.width; page.drawImage(logo, { x: X, y: y - logo.height * sc + 20, width: logo.width * sc, height: logo.height * sc }); }
-          y -= 50;
-          tekst('Fiscale positie ' + jd.jaar, X, y, { s: 20, b: true }); y -= 22;
-          tekst(jd.naam, X, y, { s: 13, b: true, c: oranje }); y -= 16;
-          tekst('Gemaakt op ' + nu.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) + ' door ' + ik + ' · ' + (R.compleet ? 'invoer compleet' : 'invoer nog niet compleet'), X, y, { s: 9, c: grijs }); y -= 26;
-          // Berekening
-          tekst('Berekening', X, y, { s: 12, b: true }); if (V) rechts(String(jd.jaar - 1), B, y, { s: 9, c: grijs }); rechts(String(jd.jaar), V ? 455 : B, y, { s: 9, b: true, c: grijs }); y -= 6;
-          page.drawLine({ start: { x: X, y: y }, end: { x: B, y: y }, thickness: 1, color: lijn }); y -= 15;
-          var regels = [['Resultaat uit onderneming', C.num(fp.resultaat), V ? C.num((jd.vorig.fp || {}).resultaat) : null], ['Niet-aftrekbaar deel gemengde kosten', R.gemengd, V && V.gemengd],
-            ['Niet-aftrekbare boetes', C.num(fp.boetes), V && C.num((jd.vorig.fp || {}).boetes)], ['Overige fiscale correcties', C.num(fp.overig), V && C.num((jd.vorig.fp || {}).overig)],
-            ['Bedrijfsresultaat na correcties', R.resultaatNa, V && V.resultaatNa, 1],
-            ['Kleinschaligheidsinvesteringsaftrek (KIA)', -R.kia, V && -V.kia], ['Milieu-investeringsaftrek (MIA)', -R.mia, V && -V.mia], ['Energie-investeringsaftrek (EIA)', -R.eia, V && -V.eia],
-            ['Desinvesteringsbijtelling', R.desinv, V && V.desinv], ['Winst vóór ondernemersaftrek', R.voorOa, V && V.voorOa, 1],
-            ['Zelfstandigenaftrek', -R.za, V && -V.za], ['Startersaftrek', -R.sa, V && -V.sa], ['Overige ondernemersaftrek', -R.overigOa, V && -V.overigOa],
-            ['Winst na ondernemersaftrek', R.naOa, V && V.naOa, 1], ['MKB-winstvrijstelling ' + pct(T.mkb), -R.mkb, V && -V.mkb], ['Belastbare winst uit onderneming', R.belastbaar, V && V.belastbaar, 2]];
-          regels.forEach(function (g) {
-            if (g[3]) y -= 4;
-            if (g[3] === 1) page.drawLine({ start: { x: X, y: y + 12 }, end: { x: B, y: y + 12 }, thickness: 0.6, color: lijn });
-            if (g[3] === 2) page.drawRectangle({ x: X - 6, y: y - 6, width: B - X + 12, height: 20, color: L.rgb(1, 0.95, 0.9) });
-            tekst(g[0], X, y, { b: !!g[3] }); rechts(eur(g[1]), V ? 455 : B, y, { b: !!g[3] });
-            if (V) rechts(eur(g[2]), B, y, { c: grijs, b: !!g[3] });
-            y -= g[3] ? 19 : 15;
-          });
-          y -= 10;
-          // Uitgangspunten
-          ruimte(120);
-          tekst('Uitgangspunten', X, y, { s: 12, b: true }); y -= 6; page.drawLine({ start: { x: X, y: y }, end: { x: B, y: y }, thickness: 1, color: lijn }); y -= 15;
-          [['Gemengde kosten', (fp.methode || '') + ' over ' + eur(C.num(fp.relatie) + C.num(fp.repr) + C.num(fp.lunch))], ['', 'relatiegeschenken ' + eur(C.num(fp.relatie)) + ', representatie ' + eur(C.num(fp.repr)) + ', lunch en diners ' + eur(C.num(fp.lunch))],
-            ['Urencriterium', fp.uren || 'niet ingevuld'], ['AOW-leeftijd op 1 januari', fp.aow || 'niet ingevuld'], ['Startersaftrek', fp.starter || 'niet ingevuld'],
-            ['MKB-winstvrijstelling toepassen', fp.mkbToepassen || 'Ja'], ['KIA-grondslag', eur(R.kiaGrondslag)],
-            ['Parameters ' + jd.jaar, 'zelfstandigenaftrek ' + eur(T.za) + ', startersaftrek ' + eur(T.sa) + ', MKB ' + pct(T.mkb)]].forEach(function (g) {
-            tekst(g[0], X, y, { c: grijs }); tekst(g[1], 210, y); y -= 15;
-          });
-          // Investeringen
-          function tabel(titel, kop, xs, rijen) {
+          var X = 50, B = 545, h = { page: doc.addPage([595.28, 841.89]), y: 790, X: X, B: B, grijs: grijs };
+          h.tekst = function (t, x, yy, o) { o = o || {}; h.page.drawText(String(t), { x: x, y: yy, size: o.s || 10, font: o.b ? vet : font, color: o.c || zwart }); };
+          h.rechts = function (t, xr, yy, o) { o = o || {}; var w = (o.b ? vet : font).widthOfTextAtSize(String(t), o.s || 10); h.tekst(t, xr - w, yy, o); };
+          h.ruimte = function (n) { if (h.y - n < 70) { h.page = doc.addPage([595.28, 841.89]); h.y = 790; } };
+          h.kop = function (t, kolommen) {
+            h.y -= 10; h.ruimte(60); h.tekst(t, X, h.y, { s: 12, b: true });
+            (kolommen || []).forEach(function (k) { h.rechts(k[0], k[1], h.y, { s: 9, b: true, c: grijs }); });
+            h.y -= 6; h.page.drawLine({ start: { x: X, y: h.y }, end: { x: B, y: h.y }, thickness: 1, color: lijn }); h.y -= 15;
+          };
+          // stijl: 0 gewoon, 1 subtotaal, 2 eindtotaal; waarden = [[tekst, x-rechts, grijs?]]
+          h.regel = function (label, waarden, stijl) {
+            h.ruimte(22);
+            if (stijl) h.y -= 4;
+            if (stijl === 1) h.page.drawLine({ start: { x: X, y: h.y + 12 }, end: { x: B, y: h.y + 12 }, thickness: 0.6, color: lijn });
+            if (stijl === 2) h.page.drawRectangle({ x: X - 6, y: h.y - 6, width: B - X + 12, height: 20, color: L.rgb(1, 0.95, 0.9) });
+            h.tekst(label, X, h.y, { b: !!stijl });
+            waarden.forEach(function (w) { h.rechts(w[0], w[1], h.y, { b: !!stijl, c: w[2] ? grijs : zwart }); });
+            h.y -= stijl ? 19 : 15;
+          };
+          h.info = function (label, t) { h.ruimte(16); h.tekst(label, X, h.y, { c: grijs }); h.tekst(t, 210, h.y); h.y -= 15; };
+          h.tabel = function (titel, kop, xs, rijen) {
             if (!rijen.length) return;
-            y -= 10; ruimte(40 + rijen.length * 14);
-            tekst(titel, X, y, { s: 12, b: true }); y -= 6; page.drawLine({ start: { x: X, y: y }, end: { x: B, y: y }, thickness: 1, color: lijn }); y -= 14;
-            kop.forEach(function (k, i) { (xs[i] < 0 ? rechts : tekst)(k, Math.abs(xs[i]), y, { s: 8.5, b: true, c: grijs }); }); y -= 14;
-            rijen.forEach(function (r) { ruimte(14); r.forEach(function (k, i) { (xs[i] < 0 ? rechts : tekst)(String(k).slice(0, 42), Math.abs(xs[i]), y, { s: 9 }); }); y -= 14; });
-          }
-          tabel('Investeringen', ['Omschrijving', 'Datum', 'Bedrag', 'MIA', 'EIA', 'KIA-grondslag'], [X, 250, -360, 375, 410, -B],
-            jd.nu.inv.map(function (x, i) { var ri = R.investeringen.rijen[i] || {}; return [x.oms || '', x.datum ? datumNl(x.datum) : '', eur(C.num(x.bedrag)), x.mia || '', x.eia === 'Ja' ? 'Ja' : '', eur(ri.kia || 0)]; }));
-          tabel('Desinvesteringen', ['Omschrijving', 'Verkocht', 'Verkoopwaarde', 'Eerder %', 'Binnen 5 jr', 'Bijtelling'], [X, 230, -350, -400, 415, -B],
-            jd.nu.des.map(function (x, i) { var ri = R.desinvesteringen.rijen[i] || {}; return [x.oms || '', x.datum ? datumNl(x.datum) : '', eur(C.num(x.bedrag)), (x.pct || '') + '%', x.binnen5 || '', eur(ri.bij || 0)]; }));
+            h.kop(titel);
+            kop.forEach(function (k, i) { (xs[i] < 0 ? h.rechts : h.tekst)(k, Math.abs(xs[i]), h.y, { s: 8.5, b: true, c: grijs }); }); h.y -= 14;
+            rijen.forEach(function (r) { h.ruimte(14); r.forEach(function (k, i) { (xs[i] < 0 ? h.rechts : h.tekst)(String(k).slice(0, 40), Math.abs(xs[i]), h.y, { s: 9 }); }); h.y -= 14; });
+          };
+          if (logo) { var sc = 150 / logo.width; h.page.drawImage(logo, { x: X, y: h.y - logo.height * sc + 20, width: logo.width * sc, height: logo.height * sc }); }
+          h.y -= 50;
+          h.tekst(titel + ' ' + jd.jaar, X, h.y, { s: 20, b: true }); h.y -= 22;
+          h.tekst(jd.naam, X, h.y, { s: 13, b: true, c: oranje }); h.y -= 16;
+          h.tekst('Gemaakt op ' + nu.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) + ' door ' + ik + (sub ? ' · ' + sub : ''), X, h.y, { s: 9, c: grijs }); h.y -= 16;
+          bouw(h);
           doc.getPages().forEach(function (pg, i, all) {
-            pg.drawText('PoortEijk ZZP · Fiscale positie ' + jd.jaar + ' · ' + jd.naam, { x: X, y: 36, size: 8, font: font, color: grijs });
+            pg.drawText('PoortEijk ZZP · ' + titel + ' ' + jd.jaar + ' · ' + jd.naam, { x: X, y: 36, size: 8, font: font, color: grijs });
             var t = 'Pagina ' + (i + 1) + ' van ' + all.length; pg.drawText(t, { x: B - font.widthOfTextAtSize(t, 8), y: 36, size: 8, font: font, color: grijs });
           });
-          doc.setTitle('Fiscale positie ' + jd.jaar + ' ' + jd.naam); doc.setAuthor('PoortEijk ZZP'); doc.setCreator('PoortEijk ZZP'); doc.setProducer('PoortEijk ZZP');
+          doc.setTitle(titel + ' ' + jd.jaar + ' ' + jd.naam); doc.setAuthor('PoortEijk ZZP'); doc.setCreator('PoortEijk ZZP'); doc.setProducer('PoortEijk ZZP');
           doc.setSubject(''); doc.setKeywords([]); doc.setCreationDate(nu); doc.setModificationDate(nu);
           return doc.save();
         });
       });
     }).then(function (bytes) {
-      var naam = ('Fiscale positie ' + jd.jaar + ' ' + jd.naam).replace(/[\\/:*?"<>|]/g, '') + '.pdf';
-      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), a = document.createElement('a');
-      a.href = url; a.download = naam; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      var info = { wie: ik, op: nu.toISOString() };
-      zetJd(app, function (j) { j.nu = Object.assign({}, j.nu, { pdf: info }); j.bewaard = 'PDF gemaakt'; });
-      STORE.saveJd(jd.id, jd.jaar, { pdf: info }).catch(function () {});
-      STORE.jdLog(jd.id, 'Jaardossier ' + jd.jaar + ': PDF fiscale positie gemaakt');
+      download(bytes, bestand(jd, titel, 'pdf'), 'application/pdf');
+      zetJd(app, function (j) { j.bewaard = 'PDF gemaakt'; });
+      STORE.jdLog(jd.id, 'Jaardossier ' + jd.jaar + ': PDF ' + titel.toLowerCase() + ' gemaakt');
+      return { wie: ik, op: nu.toISOString() };
     }).catch(function (e) { zetJd(app, function (j) { j.bewaard = ''; }); app.setState({ saveErr: 'PDF maken mislukt: ' + e.message }); });
+  }
+
+  function fpRegels(R, V, T) {
+    return [['Resultaat uit onderneming', 'resultaat'], ['Niet-aftrekbaar deel gemengde kosten', 'gemengd'], ['Niet-aftrekbare boetes', 'boetes'], ['Overige fiscale correcties', 'overig'],
+      ['Bedrijfsresultaat na correcties', 'resultaatNa', 0, 1], ['Kleinschaligheidsinvesteringsaftrek (KIA)', 'kia', 1], ['Milieu-investeringsaftrek (MIA)', 'mia', 1], ['Energie-investeringsaftrek (EIA)', 'eia', 1],
+      ['Desinvesteringsbijtelling', 'desinv'], ['Winst vóór ondernemersaftrek', 'voorOa', 0, 1], ['Zelfstandigenaftrek', 'za', 1], ['Startersaftrek', 'sa', 1], ['Overige ondernemersaftrek', 'overigOa', 1],
+      ['Winst na ondernemersaftrek', 'naOa', 0, 1], ['MKB-winstvrijstelling ' + pct(T.mkb), 'mkb', 1], ['Belastbare winst uit onderneming', 'belastbaar', 0, 2]]
+      .map(function (g) { var t = g[2] ? -1 : 1; return { l: g[0], v: t * R[g[1]], vv: V ? t * V[g[1]] : null, stijl: g[3] || 0 }; });
+  }
+
+  function pdfFp(app, R, V, T) {
+    var jd = app.state.jd, fp = jd.nu.fp;
+    pdfBasis(app, 'Fiscale positie', R.compleet ? 'invoer compleet' : 'invoer nog niet compleet', function (h) {
+      h.kop('Berekening', V ? [[String(jd.jaar), 455], [String(jd.jaar - 1), h.B]] : [[String(jd.jaar), h.B]]);
+      fpRegels(R, V, T).forEach(function (g) { h.regel(g.l, V ? [[eur(g.v), 455], [eur(g.vv), h.B, 1]] : [[eur(g.v), h.B]], g.stijl); });
+      h.kop('Uitgangspunten');
+      h.info('Gemengde kosten', (fp.methode || '') + ' over ' + eur(C.num(fp.relatie) + C.num(fp.repr) + C.num(fp.lunch)));
+      h.info('', 'relatiegeschenken ' + eur(C.num(fp.relatie)) + ', representatie ' + eur(C.num(fp.repr)) + ', lunch en diners ' + eur(C.num(fp.lunch)));
+      h.info('Urencriterium', fp.uren || 'niet ingevuld'); h.info('AOW-leeftijd op 1 januari', fp.aow || 'niet ingevuld'); h.info('Startersaftrek', fp.starter || 'niet ingevuld');
+      h.info('MKB-winstvrijstelling toepassen', fp.mkbToepassen || 'Ja'); h.info('KIA-grondslag', eur(R.kiaGrondslag));
+      h.info('Parameters ' + jd.jaar, 'zelfstandigenaftrek ' + eur(T.za) + ', startersaftrek ' + eur(T.sa) + ', MKB ' + pct(T.mkb));
+      h.tabel('Investeringen', ['Omschrijving', 'Datum', 'Bedrag', 'MIA', 'EIA', 'KIA-grondslag'], [h.X, 250, -360, 375, 410, -h.B],
+        jd.nu.inv.map(function (x, i) { var ri = R.investeringen.rijen[i] || {}; return [x.oms || '', x.datum ? datumNl(x.datum) : '', eur(C.num(x.bedrag)), x.mia || '', x.eia === 'Ja' ? 'Ja' : '', eur(ri.kia || 0)]; }));
+      h.tabel('Desinvesteringen', ['Omschrijving', 'Verkocht', 'Verkoopwaarde', 'Eerder %', 'Binnen 5 jr', 'Bijtelling'], [h.X, 230, -350, -400, 415, -h.B],
+        jd.nu.des.map(function (x, i) { var ri = R.desinvesteringen.rijen[i] || {}; return [x.oms || '', x.datum ? datumNl(x.datum) : '', eur(C.num(x.bedrag)), (x.pct || '') + '%', x.binnen5 || '', eur(ri.bij || 0)]; }));
+    }).then(function (info) {
+      if (!info) return;
+      zetJd(app, function (j) { j.nu = Object.assign({}, j.nu, { pdf: info }); });
+      STORE.saveJd(jd.id, jd.jaar, { pdf: info }).catch(function () {});
+    });
+  }
+
+  function pgOmschr(jd, R, T) {
+    var A = aanv(T || {});
+    var autos = jd.vervoer.autos.map(function (x, i) { var r = R.autos[i]; return { x: x, r: r }; }).filter(function (o) { return o.r.actief; });
+    var fietsen = jd.vervoer.fietsen.map(function (x, i) { return { x: x, r: R.fietsen[i] }; }).filter(function (o) { return o.r.actief; });
+    return { A: A, autos: autos, fietsen: fietsen };
+  }
+
+  function pdfPg(app, R, T) {
+    var jd = app.state.jd, m = jd.nu.motor || {}, O = pgOmschr(jd, R, T);
+    pdfBasis(app, 'Privégebruik', '', function (h) {
+      h.kop('Per categorie', [['Privégebruik IB', 455], ['Btw-correctie', h.B]]);
+      h.regel('Auto', [[eur(R.autoIb), 455], [eur(R.autoBtw), h.B]]);
+      h.regel('Motor', [[eur(R.motor.ib), 455], [eur(R.motor.btw), h.B]]);
+      h.regel('Fiets', [[eur(R.fietsIb), 455], ['', h.B]]);
+      h.regel('Totaal', [[eur(R.ib), 455], [eur(R.btw), h.B]], 2);
+      h.tabel("Auto's in gebruik in " + jd.jaar, ['Kenteken', 'Merk en model', 'Catalogus', 'Dagen', 'Btw-forfait', 'Btw', 'Bijtelling', 'IB'],
+        [h.X, 115, -265, -300, -350, -405, -455, -h.B],
+        O.autos.map(function (o) { var km = o.x.kmReg === 'Ja'; return [o.x.kenteken || '', o.x.model || '', eur(C.num(o.x.cat)), o.r.dagen, km ? 'km-reg.' : (o.r.forfait === null ? '?' : pct(o.r.forfait)), eur(o.r.btw), km ? 'km-reg.' : (o.x.bijtel || '') + '%', eur(o.r.ib)]; }));
+      if (R.motor.km || R.motor.kosten) {
+        h.kop('Motor ' + jd.jaar);
+        h.info('Kilometers', 'zakelijk ' + C.num(m.zak).toLocaleString('nl-NL') + ', woon-werk ' + C.num(m.ww).toLocaleString('nl-NL') + ', privé ' + C.num(m.priv).toLocaleString('nl-NL') + ' (totaal ' + R.motor.km.toLocaleString('nl-NL') + ')');
+        h.info('Kosten', eur(R.motor.kosten) + ', ' + eur(R.motor.perKm, true) + ' per km');
+        h.info('Privégebruik', 'IB ' + eur(R.motor.ib) + ', btw ' + eur(R.motor.btw));
+      }
+      h.tabel('Fietsen in gebruik in ' + jd.jaar, ['Merk en model', 'Ingebruikname', 'Consumentenprijs', 'Dagen', 'Bijtelling IB'], [h.X, 230, -380, -430, -h.B],
+        O.fietsen.map(function (o) { return [o.x.model || '', o.x.van ? datumNl(o.x.van) : '', eur(C.num(o.x.prijs)), o.r.dagen, eur(o.r.ib)]; }));
+      h.kop('Uitgangspunten');
+      h.info('Btw-forfait auto', pct(O.A.btwAuto) + ', na ' + O.A.btwAutoJaren + ' jaar of zonder btw-aftrek ' + pct(O.A.btwAutoLaag));
+      h.info('Bijtelling fiets', T ? pct(T.fiets) : '?');
+    });
+  }
+
+  function xlsFp(app, R, V, T) {
+    var jd = app.state.jd, fp = jd.nu.fp, rond = function (v) { return v === null || v === undefined ? '' : Math.round(v); };
+    var kop = ['Fiscale positie ' + jd.jaar + ' · ' + jd.naam, String(jd.jaar)].concat(V ? [String(jd.jaar - 1)] : []);
+    var rijen = [kop].concat(fpRegels(R, V, T).map(function (g) { return [g.l, rond(g.v)].concat(V ? [rond(g.vv)] : []); }));
+    rijen.push([], ['Uitgangspunten'], ['Methode gemengde kosten', fp.methode || ''], ['Relatiegeschenken', C.num(fp.relatie)], ['Representatiekosten', C.num(fp.repr)], ['Lunch en diners', C.num(fp.lunch)],
+      ['Urencriterium', fp.uren || ''], ['AOW-leeftijd op 1 januari', fp.aow || ''], ['Startersaftrek', fp.starter || ''], ['MKB-winstvrijstelling toepassen', fp.mkbToepassen || 'Ja'], ['KIA-grondslag', R.kiaGrondslag],
+      ['Invoer', R.compleet ? 'compleet' : 'nog niet compleet'], ['Gemaakt', new Date().toLocaleDateString('nl-NL') + ' door ' + wie(app)]);
+    var inv = [['Omschrijving', 'Aanschafdatum', 'Bedrag', 'MIA-code', 'EIA', 'KIA-grondslag', 'MIA', 'EIA-aftrek', 'Controle']].concat(jd.nu.inv.map(function (x, i) {
+      var ri = R.investeringen.rijen[i] || {}; return [x.oms || '', x.datum || '', C.num(x.bedrag), x.mia || '', x.eia || '', ri.kia || 0, Math.round(ri.mia || 0), Math.round(ri.eia || 0), ri.st || ''];
+    }));
+    var des = [['Omschrijving', 'Verkoopdatum', 'Verkoopwaarde', 'Aanschafdatum', 'Eerder %', 'Eerder genoten aftrek', 'Binnen 5 jaar', 'Bijtelling']].concat(jd.nu.des.map(function (x, i) {
+      var ri = R.desinvesteringen.rijen[i] || {}; return [x.oms || '', x.datum || '', C.num(x.bedrag), x.aanschaf || '', C.num(x.pct), C.num(x.eerder), x.binnen5 || '', Math.round(ri.bij || 0)];
+    }));
+    download(maakXlsx([{ name: 'Fiscale positie', rows: rijen }, { name: 'Investeringen', rows: inv }, { name: 'Desinvesteringen', rows: des }]), bestand(jd, 'Fiscale positie', 'xlsx'));
+    STORE.jdLog(jd.id, 'Jaardossier ' + jd.jaar + ': Excel fiscale positie gemaakt');
+  }
+
+  function xlsPg(app, R, T) {
+    var jd = app.state.jd, m = jd.nu.motor || {}, A = aanv(T || {});
+    var over = [['Privégebruik ' + jd.jaar + ' · ' + jd.naam, 'Privégebruik IB', 'Btw-correctie'], ['Auto', R.autoIb, R.autoBtw], ['Motor', R.motor.ib, R.motor.btw], ['Fiets', R.fietsIb, ''], ['Totaal', R.ib, R.btw], [],
+      ['Btw-forfait auto', A.btwAuto], ['Btw-forfait laag', A.btwAutoLaag], ['Bijtelling fiets', T ? T.fiets : ''], ['Gemaakt', new Date().toLocaleDateString('nl-NL') + ' door ' + wie(app)]];
+    var autos = [['Kenteken', 'Merk en model', 'Cataloguswaarde', 'Brandstof', 'Btw-aftrek', 'Ingebruikname', 'Einddatum', 'Vrijgestelde omzet %', 'Bijtelling %', 'Km-registratie', 'Actief in ' + jd.jaar, 'Dagen', 'Btw-forfait', 'Btw-correctie', 'Bijtelling IB']]
+      .concat(jd.vervoer.autos.map(function (x, i) { var r = R.autos[i]; return [x.kenteken || '', x.model || '', C.num(x.cat), x.brandstof || '', x.btwAftrek || '', x.van || '', x.tot || '', C.num(x.vrij), C.num(x.bijtel), x.kmReg || '', r.actief ? 'Ja' : 'Nee', r.dagen, r.forfait === null ? '' : r.forfait, r.btw, r.ib]; }));
+    var motor = [['Motor ' + jd.jaar, 'Waarde'], ['Zakelijke km', C.num(m.zak)], ['Woon-werk km', C.num(m.ww)], ['Privé km', C.num(m.priv)], ['Aanschaf in dit jaar', C.num(m.aanschaf)], ['Afschrijvingstermijn', C.num(m.termijn) || 5],
+      ['Afschrijvingskosten', C.num(m.afschr)], ['Brandstof', C.num(m.brandstof)], ['Motorrijtuigenbelasting', C.num(m.mrb)], ['Reparatie, onderhoud, banden', C.num(m.onderhoud)], ['Verzekering', C.num(m.verz)],
+      ['Totale kosten', R.motor.kosten], ['Privégebruik IB', R.motor.ib], ['Btw-correctie', R.motor.btw]];
+    var fietsen = [['Merk en model', 'Consumentenprijs', 'Aanschaf', 'Ingebruikname', 'Einddatum', 'Actief in ' + jd.jaar, 'Dagen', 'Bijtelling IB']]
+      .concat(jd.vervoer.fietsen.map(function (x, i) { var r = R.fietsen[i]; return [x.model || '', C.num(x.prijs), x.aanschaf || '', x.van || '', x.tot || '', r.actief ? 'Ja' : 'Nee', r.dagen, r.ib]; }));
+    download(maakXlsx([{ name: 'Overzicht', rows: over }, { name: "Auto's", rows: autos }, { name: 'Motor', rows: motor }, { name: 'Fietsen', rows: fietsen }]), bestand(jd, 'Privégebruik', 'xlsx'));
+    STORE.jdLog(jd.id, 'Jaardossier ' + jd.jaar + ': Excel privégebruik gemaakt');
   }
 
   // ---------------------------------------------------------------- Beheer: fiscale parameters
@@ -386,6 +486,18 @@
     };
     out.fiscMsg = s.fiscMsg || ''; out.heeftFiscMsg = !!s.fiscMsg;
     return out;
+  }
+
+  function spBeheer(app, s) {
+    var sp = s.jdSpConcept || s.jdSp || { url: '', mappen: {} }, zet = function (fn) { app.setState(function (st) { var c = kopie(st.jdSpConcept || st.jdSp || { url: '', mappen: {} }); c.mappen = c.mappen || {}; fn(c); return { jdSpConcept: c, spMsg: '' }; }); };
+    return {
+      spUrlV: sp.url || '', spUrlOn: function (ev) { var v = ev.target.value.trim(); zet(function (c) { c.url = v; }); },
+      spMappen: SPECS.map(function (x) { return { l: x[1], v: (sp.mappen || {})[x[0]] || '', ph: x[1], on: function (ev) { var v = ev.target.value; zet(function (c) { c.mappen[x[0]] = v; }); } }; }),
+      spVoorbeeld: sp.url ? spUrl(sp, 'Voorbeeld Klant', JAAR - 1, (sp.mappen || {}).va || 'Vaste activa') : 'Nog geen adres ingevuld.',
+      spBewerkt: !!s.jdSpConcept, spNietBewerkt: !s.jdSpConcept, spMsg: s.spMsg || '', heeftSpMsg: !!s.spMsg,
+      spOpslaan: function () { var c = app.state.jdSpConcept; if (!c) return; STORE.saveJdSp(c).then(function () { app.setState({ jdSp: c, jdSpConcept: null, spMsg: 'Opgeslagen.' }); }).catch(function (e) { app.setState({ saveErr: 'Opslaan mislukt: ' + e.message }); }); },
+      spAnnuleer: function () { app.setState({ jdSpConcept: null, spMsg: '' }); }
+    };
   }
 
   window.JDUI = JDUI;
