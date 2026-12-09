@@ -153,6 +153,10 @@
     if (!LIVE) return Promise.resolve(demoGet('pz-jdsp', null));
     return sb.from('instellingen').select('waarde').eq('sleutel', 'jd_sharepoint').maybeSingle().then(function (r) { var d = must(r); return d ? d.waarde : null; });
   };
+  S.loadSpKlant = function () {
+    if (!LIVE) { var v = demoGet('pz-jdv', {}), o = {}; Object.keys(v).forEach(function (k) { if (v[k].sp_klant) o[k] = v[k].sp_klant; }); return Promise.resolve(o); }
+    return sb.from('klant_vervoer').select('klant_id, sp_klant').range(0, 9999).then(function (r) { var o = {}; (must(r) || []).forEach(function (x) { if (x.sp_klant) o[x.klant_id] = x.sp_klant; }); return o; });
+  };
   S.saveJdSp = function (v) {
     if (!LIVE) { demoSet('pz-jdsp', v); return Promise.resolve(); }
     return S.setSetting('jd_sharepoint', v);

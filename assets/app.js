@@ -1046,13 +1046,13 @@ class Component extends DCLogic {
     var jwPas = { alles:function () { return true; }, open:jwOpenF, klaar:function (c) { return !jwOpenF(c); }, ctrl:function (c) { return isOpen(c.c25); }, jw:function (c) { return isOpen(c.jw25); }, ib:function (c) { return isOpen(c.ib25); } };
     var jwLijst = jwVan.filter(jwPas[s.jwF] || jwOpenF).sort(function (x, y) { return x.naam.localeCompare(y.naam); });
     var telK = function (lst, k) { var n = lst.filter(function (c) { return c[k] !== null && c[k] !== undefined; }); return { klaar: n.filter(function (c) { return !!c[k]; }).length, tot: n.length }; };
-    var jwStat = [['c25', 'Controle ' + vj()], ['jw25', 'Jaarwerk ' + vj()], ['ib25', 'IB-aangifte ' + vj()]].map(function (x) {
+    var jwStat = [['c25', 'Controle V&W ' + vj()], ['jw25', 'Jaarwerk ' + vj()], ['ib25', 'IB-aangifte ' + vj()]].map(function (x) {
       var t = telK(jwVan, x[0]), pct = t.tot ? Math.round(t.klaar / t.tot * 100) : 100;
       return { l:x[1], v:t.klaar + ' van ' + t.tot, pct:pct + '%', bar:'width: ' + pct + '%' };
     });
     var jwRows = jwLijst.map(function (c) {
-      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, dossier:function () { JDUI.open(self, c, vj()); },
-        tiles:[tegel(c, 'c25', 0, 'Controle', 'Controle ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
+      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spTitel:'Jaardossier ' + vj() + ' op SharePoint',
+        tiles:[tegel(c, 'c25', 0, 'Controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
         status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '' };
     });
     var jwSeg = function (id) { return s.jwF === id ? 'seg on' : 'seg'; };
@@ -1374,7 +1374,7 @@ class Component extends DCLogic {
       kenOpen: !!s.kenEdit, kenDicht: !s.kenEdit, ken: s.kenEdit || {}, onKen: onKen, kenStart: kenStart, kenSave: kenSave, kenStop: function () { self.setState({ kenEdit:null, kenErr:'' }); }, kenErr: s.kenErr || '', hasKenErr: !!s.kenErr,
       tOver: s.tab === 'over', tGeg: s.tab === 'geg', tHist: s.tab === 'hist', tVg: s.tab === 'vg', tVp: s.tab === 'vp',
       tabVgCls: s.tab === 'vg' ? 'ptab on' : 'ptab', tabVpCls: s.tab === 'vp' ? 'ptab on' : 'ptab',
-      tabVg:function () { self.setState({ tab:'vg' }); }, tabVp:function () { self.setState({ tab:'vp' }); },
+      tabVg:function () { self.setState({ tab:'vg' }); }, tJd: s.tab === 'jd', tabJdCls: s.tab === 'jd' ? 'ptab on' : 'ptab', tabJd:function () { self.setState({ tab:'jd' }); }, tabVp:function () { self.setState({ tab:'vp' }); },
       tabOverCls: s.tab === 'over' ? 'ptab on' : 'ptab', tabGegCls: s.tab === 'geg' ? 'ptab on' : 'ptab', tabHistCls: s.tab === 'hist' ? 'ptab on' : 'ptab',
       tabOver:function () { self.setState({ tab:'over' }); }, tabGeg:function () { self.setState({ tab:'geg' }); }, tabHist:function () { self.setState({ tab:'hist' }); },
       closePanel:function () { self.setState({ sel:null }); },
