@@ -190,9 +190,9 @@
     out.jdMotorKopie = function () { zetJd(app, function (j) { var m = Object.assign({}, j.vorig.motor); j.nu = Object.assign({}, j.nu, { motor: m }); j.motorOpen = true; }); bewaar(app, 'motor'); };
     out.jdTarOk = !!tar; out.jdTarMist = !tar;
     out.jdTarTxt = !tar ? 'Er zijn geen fiscale parameters voor ' + jd.jaar + ' of eerder. Vul ze in bij Beheer > Fiscale parameters.'
-      : tar.eigen ? 'Gerekend met de fiscale parameters ' + jd.jaar + '.' : 'Let op: voor ' + jd.jaar + ' zijn nog geen parameters ingevuld. Gerekend met die van ' + tar.jaar + '. Controleer dit in Beheer.';
+      : tar.eigen ? 'Gerekend met de fiscale parameters ' + jd.jaar + (tar.t.voorlopig ? ' (voorlopig: nog niet alle bedragen voor dit jaar zijn vastgesteld).' : '.') : 'Let op: voor ' + jd.jaar + ' zijn nog geen parameters ingevuld. Gerekend met die van ' + tar.jaar + '. Controleer dit in Beheer.';
     out.jdTarWaarsch = !!tar && !tar.eigen;
-    out.jdTarCls = !tar ? 'jdmelding fout' : tar.eigen ? 'jdinfo' : 'jdmelding';
+    out.jdTarCls = !tar ? 'jdmelding fout' : (tar.eigen && !tar.t.voorlopig) ? 'jdinfo' : 'jdmelding';
 
     if (T) Object.assign(out, fpVals(app, jd, T, P));
     Object.assign(out, pgVals(app, jd, T, client));
@@ -510,7 +510,8 @@
     var out = { fiscLaden: !s.jdP, fiscKlaar: !!s.jdP };
     var weerg = function (p, v) { if (v === undefined || v === null || v === '') return ''; return p.s === 'pct' ? String(Math.round(v * 100000) / 1000).replace('.', ',') : String(v); };
     var stdVoor = function (y) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, fiets: 0.07 }, P[y] || {}); };
-    out.fiscJaren = jaren.map(function (y) { return { l: String(y), cls: conc[y] ? 'fth r bewerkt' : 'fth r' }; });
+    out.fiscJaren = jaren.map(function (y) { return { l: String(y) + ((P[y] || {}).voorlopig ? ' voorlopig' : ''), cls: conc[y] ? 'fth r bewerkt' : 'fth r' }; });
+    out.fiscVoorlopig = jaren.some(function (y) { return (P[y] || {}).voorlopig; });
     out.fiscGrid = 'grid-template-columns: minmax(240px, 1fr) 24px repeat(' + jaren.length + ', 130px)';
     var groep = '';
     out.fiscRijen = C.PARAMS.map(function (p) {

@@ -282,6 +282,9 @@ insert into public.fiscale_parameters (jaar, waarden, gewijzigd_door) values
   (2025, '{"nagk":0.2,"drempel":5700,"kiaMin":450,"kiaGeen":2900,"kia1":70602,"kiaPct":0.28,"kiaVast":19769,"kia2":130744,"kiaAfb":0.0756,"kiaMax":392230,"desDrempel":2800,"mia1":0.45,"mia2":0.36,"mia3":0.27,"miaMin":2500,"miaMax":151000000,"eiaPct":0.4,"eiaMin":2500,"eiaMax":151000000,"za":2470,"sa":2123,"aow":0.5,"mkb":0.127,"fiets":0.07,"btwAuto":0.027,"btwAutoLaag":0.015,"btwAutoJaren":4,"btwTarief":0.21}'::jsonb, 'Startwaarden Belastingdienst'),
   (2026, '{"nagk":0.2,"drempel":5700,"kiaMin":450,"kiaGeen":2900,"kia1":71683,"kiaPct":0.28,"kiaVast":20072,"kia2":132746,"kiaAfb":0.0756,"kiaMax":398236,"desDrempel":2900,"mia1":0.45,"mia2":0.36,"mia3":0.27,"miaMin":2500,"miaMax":153000000,"eiaPct":0.4,"eiaMin":2500,"eiaMax":153000000,"za":1200,"sa":2123,"aow":0.5,"mkb":0.127,"fiets":0.07,"btwAuto":0.027,"btwAutoLaag":0.015,"btwAutoJaren":4,"btwTarief":0.21}'::jsonb, 'Startwaarden Excel / Belastingdienst')
 on conflict (jaar) do nothing;
+insert into public.fiscale_parameters (jaar, waarden, gewijzigd_door) values
+  (2027, '{"nagk":0.2,"drempel":5700,"kiaMin":450,"kiaGeen":2900,"kia1":71683,"kiaPct":0.28,"kiaVast":20072,"kia2":132746,"kiaAfb":0.0756,"kiaMax":398236,"desDrempel":2900,"mia1":0.45,"mia2":0.36,"mia3":0.27,"miaMin":2500,"miaMax":153000000,"eiaPct":0.455,"eiaMin":2500,"eiaMax":153000000,"za":900,"sa":10,"aow":0.5,"mkb":0.127,"fiets":0.07,"btwAuto":0.027,"btwAutoLaag":0.015,"btwAutoJaren":4,"btwTarief":0.21,"voorlopig":true}'::jsonb, 'Voorlopig: Belastingplan 2027')
+on conflict (jaar) do nothing;
 
 drop trigger if exists jaardossier_gewijzigd on public.jaardossier;
 create trigger jaardossier_gewijzigd before update on public.jaardossier for each row execute function public.zet_gewijzigd_op();

@@ -46,7 +46,11 @@
       za: 2470, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21 },
     2026: { nagk: 0.2, drempel: 5700, kiaMin: 450, kiaGeen: 2900, kia1: 71683, kiaPct: 0.28, kiaVast: 20072, kia2: 132746, kiaAfb: 0.0756, kiaMax: 398236,
       desDrempel: 2900, mia1: 0.45, mia2: 0.36, mia3: 0.27, miaMin: 2500, miaMax: 153000000, eiaPct: 0.4, eiaMin: 2500, eiaMax: 153000000,
-      za: 1200, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21 }
+      za: 1200, sa: 2123, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21 },
+    // 2027 voorlopig: zelfstandigenaftrek, startersaftrek, MKB en EIA volgens Belastingplan 2027; overige bedragen nog gelijk aan 2026 tot de Belastingdienst ze publiceert
+    2027: { nagk: 0.2, drempel: 5700, kiaMin: 450, kiaGeen: 2900, kia1: 71683, kiaPct: 0.28, kiaVast: 20072, kia2: 132746, kiaAfb: 0.0756, kiaMax: 398236,
+      desDrempel: 2900, mia1: 0.45, mia2: 0.36, mia3: 0.27, miaMin: 2500, miaMax: 153000000, eiaPct: 0.455, eiaMin: 2500, eiaMax: 153000000,
+      za: 900, sa: 10, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, voorlopig: true }
   };
 
   function num(v) { if (v === null || v === undefined || v === '') return 0; var n = typeof v === 'number' ? v : parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; }
