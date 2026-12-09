@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209g">
-<script src="assets/thema.js?v=20261209g"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209h">
+<script src="assets/thema.js?v=20261209h"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -153,7 +153,7 @@
 
     <div class="todobalk">
       <div class="tdtot"><b>{{todoTotaal}}</b><span>taken nog te doen</span></div>
-      <sc-for list="{{todoTegels}}" as="tg" hint-placeholder-count="7"><button type="button" class="{{tg.cls}} spring" title="Spring naar dit overzicht" onClick="{{tg.spring}}"><b>{{tg.n}}</b><span>{{tg.l}}</span></button></sc-for>
+      <sc-for list="{{todoTegels}}" as="tg" hint-placeholder-count="7"><button type="button" class="{{tg.cls}} spring" title="Bekijk deze klanten in het overzicht" onClick="{{tg.spring}}"><b>{{tg.n}}</b><span>{{tg.l}}</span></button></sc-for>
     </div>
     <sc-if value="{{ringBlok.toon}}" hint-placeholder-val="{{ false }}">
       <section class="card ringblok">
@@ -207,7 +207,7 @@
       </section>
     </sc-if>
 
-    <sc-if value="{{geenTeam}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{toonWerklijsten}}" hint-placeholder-val="{{ true }}">
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start">
       <sc-for list="{{werkSecties}}" as="ws" hint-placeholder-count="4">
         <section class="card" style="overflow: hidden; scroll-margin-top: 16px" id="sec-{{ws.id}}">
@@ -1623,11 +1623,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209g"></script>
-<script src="assets/xlsx.js?v=20261209g"></script>
-<script src="assets/jdcalc.js?v=20261209g"></script>
-<script src="assets/store.js?v=20261209g"></script>
-<script src="assets/jaardossier.js?v=20261209g"></script>
-<script src="assets/app.js?v=20261209g"></script>
+<script src="assets/runtime.js?v=20261209h"></script>
+<script src="assets/xlsx.js?v=20261209h"></script>
+<script src="assets/jdcalc.js?v=20261209h"></script>
+<script src="assets/store.js?v=20261209h"></script>
+<script src="assets/jaardossier.js?v=20261209h"></script>
+<script src="assets/app.js?v=20261209h"></script>
 </body>
 </html>
