@@ -110,6 +110,47 @@
 
   var S = { live: LIVE, me: null, conn: 'offline', toClient: toClient, nieuwJaarRij: nieuwJaarRij, tmJaar: tmJaar, gaatMee: gaatMee };
   window.STORE = S;
+
+  // ---- Jaardossier (demo: in deze browser, live: Supabase)
+  function demoGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function demoSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function wieNu() { return S.me ? S.me.naam : null; }
+  function leegDossier(id, jaar) { return { klant_id: id, jaar: jaar, specs: {}, fp: {}, inv: [], des: [], motor: {}, pdf: null }; }
+  // Dossier van dit jaar en vorig jaar (voor de vergelijking) plus de vervoermiddelen van de klant
+  S.loadJd = function (id, jaar) {
+    if (!LIVE) {
+      var d = demoGet('pz-jd', {}), v = demoGet('pz-jdv', {});
+      return Promise.resolve({ nu: d[id + ':' + jaar] || leegDossier(id, jaar), vorig: d[id + ':' + (jaar - 1)] || null, vervoer: v[id] || { klant_id: id, autos: [], fietsen: [] } });
+    }
+    return Promise.all([
+      sb.from('jaardossier').select('*').eq('klant_id', id).in('jaar', [jaar, jaar - 1]).then(must),
+      sb.from('klant_vervoer').select('*').eq('klant_id', id).maybeSingle().then(must)
+    ]).then(function (r) {
+      var nu = r[0].filter(function (x) { return x.jaar === jaar; })[0], vorig = r[0].filter(function (x) { return x.jaar === jaar - 1; })[0];
+      return { nu: nu || leegDossier(id, jaar), vorig: vorig || null, vervoer: r[1] || { klant_id: id, autos: [], fietsen: [] } };
+    });
+  };
+  // Alleen de gewijzigde onderdelen opslaan, zodat twee collega's elkaars werk niet overschrijven
+  S.saveJd = function (id, jaar, patch) {
+    if (!LIVE) { var d = demoGet('pz-jd', {}), k = id + ':' + jaar; d[k] = Object.assign(d[k] || leegDossier(id, jaar), patch); demoSet('pz-jd', d); return Promise.resolve(); }
+    return sb.from('jaardossier').upsert(Object.assign({ klant_id: id, jaar: jaar, gewijzigd_door: wieNu() }, patch), { onConflict: 'klant_id,jaar' }).then(must);
+  };
+  S.saveVervoer = function (id, patch) {
+    if (!LIVE) { var v = demoGet('pz-jdv', {}); v[id] = Object.assign(v[id] || { klant_id: id, autos: [], fietsen: [] }, patch); demoSet('pz-jdv', v); return Promise.resolve(); }
+    return sb.from('klant_vervoer').upsert(Object.assign({ klant_id: id, gewijzigd_door: wieNu() }, patch), { onConflict: 'klant_id' }).then(must);
+  };
+  S.loadParams = function () {
+    if (!LIVE) return Promise.resolve(demoGet('pz-jdp', null) || JSON.parse(JSON.stringify(window.JDCALC ? JDCALC.STANDAARD : {})));
+    return sb.from('fiscale_parameters').select('jaar, waarden').then(function (r) {
+      var out = {}; (must(r) || []).forEach(function (x) { out[x.jaar] = x.waarden; }); return out;
+    });
+  };
+  S.saveParams = function (jaar, waarden) {
+    if (!LIVE) { var p = demoGet('pz-jdp', null) || JSON.parse(JSON.stringify(JDCALC.STANDAARD)); p[jaar] = waarden; demoSet('pz-jdp', p); return Promise.resolve(); }
+    return sb.from('fiscale_parameters').upsert({ jaar: jaar, waarden: waarden, gewijzigd_door: wieNu() }, { onConflict: 'jaar' }).then(must);
+  };
+  S.jdLog = function (id, text) { if (LIVE) return log(id, text); return Promise.resolve(); };
+
   if (!LIVE) return;
 
   // ---- 30 dagen onthouden: sessie in localStorage (onthouden) of sessionStorage (tot browser sluit)

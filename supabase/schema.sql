@@ -239,6 +239,62 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------
+-- Jaardossier ZZP (onder Jaarwerk): balansspecificaties, fiscale positie en privégebruik per klant per jaar
+-- ---------------------------------------------------------------
+create table if not exists public.jaardossier (
+  klant_id bigint not null references public.klanten (id) on delete cascade,
+  jaar int not null,
+  specs jsonb not null default '{}'::jsonb,   -- afvinklijst: per onderdeel status, wie en wanneer
+  fp jsonb not null default '{}'::jsonb,      -- invoer fiscale positie
+  inv jsonb not null default '[]'::jsonb,     -- investeringen
+  des jsonb not null default '[]'::jsonb,     -- desinvesteringen
+  motor jsonb not null default '{}'::jsonb,   -- motor: kilometers en kosten van dit jaar
+  pdf jsonb,                                  -- laatst gemaakte PDF fiscale positie (wie, wanneer)
+  gewijzigd_door text,
+  gewijzigd_op timestamptz not null default now(),
+  primary key (klant_id, jaar)
+);
+-- Auto's en fietsen: één keer per klant registreren, de berekening volgt per jaar
+create table if not exists public.klant_vervoer (
+  klant_id bigint primary key references public.klanten (id) on delete cascade,
+  autos jsonb not null default '[]'::jsonb,
+  fietsen jsonb not null default '[]'::jsonb,
+  gewijzigd_door text,
+  gewijzigd_op timestamptz not null default now()
+);
+-- Fiscale parameters per jaar (alleen beheer wijzigt)
+create table if not exists public.fiscale_parameters (
+  jaar int primary key,
+  waarden jsonb not null,
+  gewijzigd_door text,
+  gewijzigd_op timestamptz not null default now()
+);
+insert into public.fiscale_parameters (jaar, waarden, gewijzigd_door) values
+  (2025, '{"nagk":0.2,"drempel":5700,"kiaMin":450,"kiaGeen":2900,"kia1":70602,"kiaPct":0.28,"kiaVast":19769,"kia2":130744,"kiaAfb":0.0756,"kiaMax":392230,"desDrempel":2800,"mia1":0.45,"mia2":0.36,"mia3":0.27,"miaMin":2500,"miaMax":151000000,"eiaPct":0.4,"eiaMin":2500,"eiaMax":151000000,"za":2470,"sa":2123,"aow":0.5,"mkb":0.127,"fiets":0.07}'::jsonb, 'Startwaarden Belastingdienst'),
+  (2026, '{"nagk":0.2,"drempel":5700,"kiaMin":450,"kiaGeen":2900,"kia1":71683,"kiaPct":0.28,"kiaVast":20072,"kia2":132746,"kiaAfb":0.0756,"kiaMax":398236,"desDrempel":2900,"mia1":0.45,"mia2":0.36,"mia3":0.27,"miaMin":2500,"miaMax":153000000,"eiaPct":0.4,"eiaMin":2500,"eiaMax":153000000,"za":1200,"sa":2123,"aow":0.5,"mkb":0.127,"fiets":0.07}'::jsonb, 'Startwaarden Excel / Belastingdienst')
+on conflict (jaar) do nothing;
+
+drop trigger if exists jaardossier_gewijzigd on public.jaardossier;
+create trigger jaardossier_gewijzigd before update on public.jaardossier for each row execute function public.zet_gewijzigd_op();
+drop trigger if exists klant_vervoer_gewijzigd on public.klant_vervoer;
+create trigger klant_vervoer_gewijzigd before update on public.klant_vervoer for each row execute function public.zet_gewijzigd_op();
+drop trigger if exists fiscale_parameters_gewijzigd on public.fiscale_parameters;
+create trigger fiscale_parameters_gewijzigd before update on public.fiscale_parameters for each row execute function public.zet_gewijzigd_op();
+
+alter table public.jaardossier enable row level security;
+alter table public.klant_vervoer enable row level security;
+alter table public.fiscale_parameters enable row level security;
+drop policy if exists "jaardossier team" on public.jaardossier;
+create policy "jaardossier team" on public.jaardossier for all to authenticated using (public.is_medewerker()) with check (public.is_medewerker());
+drop policy if exists "vervoer team" on public.klant_vervoer;
+create policy "vervoer team" on public.klant_vervoer for all to authenticated using (public.is_medewerker()) with check (public.is_medewerker());
+drop policy if exists "parameters lezen" on public.fiscale_parameters;
+create policy "parameters lezen" on public.fiscale_parameters for select to authenticated using (public.is_medewerker());
+drop policy if exists "parameters beheren" on public.fiscale_parameters;
+create policy "parameters beheren" on public.fiscale_parameters for all to authenticated using (public.is_beheer()) with check (public.is_beheer());
+revoke all on public.jaardossier, public.klant_vervoer, public.fiscale_parameters from anon;
+
+-- ---------------------------------------------------------------
 -- Gebruikers koppelen (na het uitnodigen via Authentication > Users)
 -- Vervang de e-mailadressen en voer per persoon uit:
 --

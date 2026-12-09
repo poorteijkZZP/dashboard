@@ -264,7 +264,7 @@ class Component extends DCLogic {
     super(props);
     this.state = {
       phase: STORE.live ? 'loading' : 'app', me:null, auth:{ email:'', pw:'', pw2:'' }, authMode:'login', authMsg:'', authOk:false, conn:'connecting', logs:{}, demoAsk:false, saveErr:'',
-      thema: window.THEMA ? THEMA.get() : 'licht', role:'Jeroen', page:'werk', afvinkLog:null, rapJaar:new Date().getFullYear(), vp:[], vpPop:null, vpVal:'1', vpJaar:new Date().getFullYear(), openF:'', menu:null, ownNotes:{}, ownDraft:{}, openQ:{}, jwF:'open', jwWie:null, jaar:JAAR, jaren:[JAAR], klikMode:'gedaan', werkWie:null, code:'', onth:true, mfa:null, jaarAsk:false, jaarMsg:'', mailT:'vrij', mailS:'', mailB:'', mailPeriode:standaardPeriode(), mailUiterlijk:standaardUiterlijk(), copiedTxt:false, scope:'alle', bankF:'alle', adminF:'alle', sort:{ k:'naam', d:1 }, filter:'alles', q:'', sel:null, tab:'over', clients:STORE.live ? [] : demoLoad(), notes:{},
+      thema: window.THEMA ? THEMA.get() : 'licht', role:'Jeroen', page:'werk', afvinkLog:null, rapJaar:new Date().getFullYear(), vp:[], vpPop:null, vpVal:'1', vpJaar:new Date().getFullYear(), openF:'', menu:null, ownNotes:{}, ownDraft:{}, openQ:{}, jwF:'open', jwWie:null, jd:null, jdP:null, jdPConcept:null, fiscMsg:'', jaar:JAAR, jaren:[JAAR], klikMode:'gedaan', werkWie:null, code:'', onth:true, mfa:null, jaarAsk:false, jaarMsg:'', mailT:'vrij', mailS:'', mailB:'', mailPeriode:standaardPeriode(), mailUiterlijk:standaardUiterlijk(), copiedTxt:false, scope:'alle', bankF:'alle', adminF:'alle', sort:{ k:'naam', d:1 }, filter:'alles', q:'', sel:null, tab:'over', clients:STORE.live ? [] : demoLoad(), notes:{},
       bsub:'nieuw', form:emptyForm(), editId:null, err:'',
       mq:'', mutSel:null, mutMode:'menu', mut:{ admin:'Jeroen' }, mutMsg:'',
       stop:{ datum:JAAR + '-12-31', reden:'Bedrijf gestopt', adm:'11', btw:'3', jwTm:String(JAAR), ibTm:String(JAAR), wijzig:false },
@@ -286,7 +286,7 @@ class Component extends DCLogic {
     var self = this;
     var sluit = function () { if (self.state.menu || self.state.uitleg || self.state.kenmOpen || self.state.vpPop || self.state.mijnOpen) self.setState({ menu:null, uitleg:false, kenmOpen:false, vpPop:null, mijnOpen:false }); };
     document.addEventListener('click', sluit);
-    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (self.state.menu || self.state.uitleg || self.state.kenmOpen || self.state.vpPop) { sluit(); return; } if (self.state.sel) self.setState({ sel:null }); });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (self.state.menu || self.state.uitleg || self.state.kenmOpen || self.state.vpPop) { sluit(); return; } if (self.state.jd) { JDUI.sluit(self); return; } if (self.state.sel) self.setState({ sel:null }); });
     window.addEventListener('scroll', sluit, true);
     window.addEventListener('resize', sluit);
     if (!STORE.live) {
@@ -588,7 +588,12 @@ class Component extends DCLogic {
     this.state.ownNotes = o; this.state.ownDraft = {};
   }
 
+  // Jaardossier-waarden (jaardossier.js) komen bovenop de gewone schermwaarden
   renderVals() {
+    var v = this.renderBase();
+    return window.JDUI ? Object.assign(v, JDUI.vals(this, this.state)) : v;
+  }
+  renderBase() {
     var FILTERS = getFilters();
     this.demoOwn(this.state.role);
     var self = this, s = this.state, role = STORE.live ? (s.me ? s.me.naam : '') : s.role, beheer = STORE.live ? !!(s.me && s.me.rol === 'beheer') : role === 'Jeroen', all = s.clients;
@@ -1046,7 +1051,7 @@ class Component extends DCLogic {
       return { l:x[1], v:t.klaar + ' van ' + t.tot, pct:pct + '%', bar:'width: ' + pct + '%' };
     });
     var jwRows = jwLijst.map(function (c) {
-      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); },
+      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, dossier:function () { JDUI.open(self, c, vj()); },
         tiles:[tegel(c, 'c25', 0, 'Controle', 'Controle ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
         status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '' };
     });

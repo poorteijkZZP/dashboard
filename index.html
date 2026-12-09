@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261126e">
-<script src="assets/thema.js?v=20261126e"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209a">
+<script src="assets/thema.js?v=20261209a"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -592,6 +592,8 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M9 9.5a3 3 0 1 1 3 3v1M12 15.5v.01"></path></svg>Vraagposten</button>
         <button type="button" class="{{bJaarCls}}" onClick="{{bJaar}}">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Jaar en instellingen</button>
+        <button type="button" class="{{bFiscCls}}" onClick="{{bFisc}}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"></path><circle cx="7" cy="7" r="2.5"></circle><circle cx="17" cy="17" r="2.5"></circle></svg>Fiscale parameters</button>
         <sc-if value="{{isDemo}}" hint-placeholder-val="{{ true }}">
           <div style="border-top: 1px solid var(--ln-e4e2df); margin: 6px 0 2px"></div>
           <button type="button" class="sub" style="font-size: 13px; color: var(--tx-6b6b6b)" onClick="{{demoReset}}">{{demoResetLabel}}</button>
@@ -915,6 +917,32 @@
               <span class="kh">Klant</span><span class="kh">Adm.</span><span class="kh">Mails</span><span class="kh">Vraagposten</span>
               <sc-for list="{{vpTotaal}}" as="vt" hint-placeholder-count="4"><span><b>{{vt.naam}}</b></span><span>{{vt.init}}</span><span>{{vt.m}}</span><span style="font-weight: 800">{{vt.n}}</span></sc-for>
             </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{showFisc}}" hint-placeholder-val="{{ false }}">
+          <section class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 20px; font-weight: 800">Fiscale parameters per jaar</span>
+              <span style="font-size: 13px; color: var(--tx-5e5e5e)">Hiermee rekent het jaardossier (fiscale positie en privégebruik). Is een jaar nog niet ingevuld, dan rekent het dossier met het laatste eerdere jaar en toont het een waarschuwing. Controleer de bedragen elk jaar bij de Belastingdienst.</span>
+            </div>
+            <sc-if value="{{fiscLaden}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--tx-5e5e5e)">Laden…</span></sc-if>
+            <sc-if value="{{fiscKlaar}}" hint-placeholder-val="{{ true }}">
+              <div class="fisctab" style="{{fiscGrid}}">
+                <span class="fth">Parameter</span><span class="fth"></span><sc-for list="{{fiscJaren}}" as="fj" hint-placeholder-count="2"><span class="{{fj.cls}}">{{fj.l}}</span></sc-for>
+                <sc-for list="{{fiscRijen}}" as="fr" hint-placeholder-count="6">
+                  <sc-if value="{{fr.heeftKop}}" hint-placeholder-val="{{ false }}"><span class="fkop">{{fr.kop}}</span></sc-if>
+                  <span class="fl">{{fr.l}}</span><span class="feenh">{{fr.eenh}}</span><sc-for list="{{fr.cellen}}" as="fc" hint-placeholder-count="2"><input type="text" inputmode="decimal" value="{{fc.v}}" onChange="{{fc.on}}" aria-label="{{fr.l}}"></sc-for>
+                </sc-for>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                <button type="button" class="btn primary" disabled="{{fiscNietBewerkt}}" onClick="{{fiscOpslaan}}">Opslaan</button>
+                <sc-if value="{{fiscBewerkt}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{fiscAnnuleer}}">Annuleren</button></sc-if>
+                <button type="button" class="btn" onClick="{{fiscNieuw}}">{{fiscNieuwLabel}}</button>
+                <sc-if value="{{heeftFiscMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--tx-5e5e5e)">{{fiscMsg}}</span></sc-if>
+              </div>
+              <span style="font-size: 12px; color: var(--tx-8e8e8e)">Percentages vul je in als procent (28 = 28%). Bedragen in hele euro's. Startwaarden 2025: Belastingdienst, Fiscale informatie 2025 en Bijstellingsregeling directe belastingen 2025. Startwaarden 2026: jullie Excel Fiscale positie, gecontroleerd bij de Belastingdienst.</span>
+            </sc-if>
           </section>
         </sc-if>
 
@@ -1378,6 +1406,7 @@
           <div style="display: flex; gap: 6px">
             <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} breed" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
           </div>
+          <button type="button" class="jdknop" onClick="{{jr.dossier}}" title="Jaardossier: balansspecificaties, fiscale positie en privégebruik"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Jaardossier</button>
         </div>
       </sc-for>
       <sc-if value="{{jwLeeg}}" hint-placeholder-val="{{ false }}"><div style="padding: 30px 16px; text-align: center; color: var(--tx-5e5e5e); font-size: 14px">Niets in deze weergave.</div></sc-if>
@@ -1385,6 +1414,183 @@
   </sc-if>
   </main>
 </div>
+<sc-if value="{{jdOpen}}" hint-placeholder-val="{{ false }}">
+  <div class="jdscrim" onClick="{{jdSluit}}"></div>
+  <aside class="jdpaneel" role="dialog" aria-label="Jaardossier" onClick="{{jdStop}}">
+    <header class="jdkop">
+      <div class="jdtitel"><span class="jdlabel">Jaardossier</span><b>{{jdNaam}}</b></div>
+      <select class="jdjaar" aria-label="Boekjaar" value="{{jdJaar}}" onChange="{{jdKiesJaar}}"><sc-for list="{{jdJaren}}" as="jy" hint-placeholder-count="4"><option value="{{jy.v}}">{{jy.l}}</option></sc-for></select>
+      <span class="jdbewaard">{{jdBewaard}}</span>
+      <button type="button" class="jdx" onClick="{{jdSluit}}" aria-label="Sluiten">×</button>
+    </header>
+    <nav class="jdtabs"><sc-for list="{{jdTabs}}" as="jt" hint-placeholder-count="3"><button type="button" class="{{jt.cls}}" onClick="{{jt.pick}}">{{jt.l}}</button></sc-for></nav>
+    <div class="jdbody">
+      <sc-if value="{{jdLaden}}" hint-placeholder-val="{{ false }}"><p class="jdleeg">Laden…</p></sc-if>
+      <sc-if value="{{jdHeeftFout}}" hint-placeholder-val="{{ false }}"><p class="jdmelding fout">{{jdFout}}</p></sc-if>
+
+      <sc-if value="{{jdTabSpec}}" hint-placeholder-val="{{ true }}">
+        <div class="jdvg"><b>{{jdSpecTel}}</b><span class="tbar" style="height: 8px; flex: 1"><span style="{{jdSpecPct}}; background: var(--bg-ff8000)"></span></span></div>
+        <sc-if value="{{jdHeeftSpecHint}}" hint-placeholder-val="{{ false }}"><p class="jdmelding">{{jdSpecHint}}</p></sc-if>
+        <div class="jdspecs">
+          <sc-for list="{{jdSpecs}}" as="sp" hint-placeholder-count="12">
+            <div class="{{sp.rijCls}}">
+              <div class="jdsl"><b>{{sp.l}}</b><sc-if value="{{sp.heeftGa}}" hint-placeholder-val="{{ false }}"><button type="button" class="jdga" onClick="{{sp.ga}}">Openen</button></sc-if><span class="jdwie">{{sp.wie}}</span></div>
+              <div class="jdopts"><sc-for list="{{sp.opts}}" as="so" hint-placeholder-count="3"><button type="button" class="{{so.cls}}" onClick="{{so.pick}}">{{so.l}}</button></sc-for></div>
+              <input class="jdnt" type="text" placeholder="Opmerking" aria-label="Opmerking" value="{{sp.nt}}" onChange="{{sp.onNt}}">
+            </div>
+          </sc-for>
+        </div>
+        <p class="jdvoet">Klik nogmaals op een gekozen status om terug te gaan naar open. Wijzigingen komen in de historie van de klant.</p>
+      </sc-if>
+
+      <sc-if value="{{jdTabFp}}" hint-placeholder-val="{{ false }}">
+        <p class="{{jdTarCls}}">{{jdTarTxt}}</p>
+        <sc-if value="{{jdTarOk}}" hint-placeholder-val="{{ true }}">
+          <div class="jdfp">
+            <div class="jdinvoer">
+              <div class="jdblok"><h3>Resultaat</h3>
+                <label class="jdveld"><span>Resultaat uit onderneming (AFAS)</span><input type="text" inputmode="decimal" value="{{jdF.resultaat}}" onChange="{{jdOn.resultaat}}"></label>
+              </div>
+              <div class="jdblok"><h3>Gemengde kosten</h3>
+                <label class="jdveld"><span>Methode</span><select value="{{jdF.methode}}" onChange="{{jdOn.methode}}"><option value="80%-methode">80%-methode</option><option value="Drempelmethode">Drempelmethode</option></select></label>
+                <label class="jdveld"><span>Relatiegeschenken</span><input type="text" inputmode="decimal" value="{{jdF.relatie}}" onChange="{{jdOn.relatie}}"></label>
+                <label class="jdveld"><span>Representatiekosten</span><input type="text" inputmode="decimal" value="{{jdF.repr}}" onChange="{{jdOn.repr}}"></label>
+                <label class="jdveld"><span>Lunch en diners</span><input type="text" inputmode="decimal" value="{{jdF.lunch}}" onChange="{{jdOn.lunch}}"></label>
+                <span class="jdinfo">{{jdGemTxt}}</span>
+              </div>
+              <div class="jdblok"><h3>Correcties</h3>
+                <label class="jdveld"><span>Niet-aftrekbare boetes</span><input type="text" inputmode="decimal" value="{{jdF.boetes}}" onChange="{{jdOn.boetes}}"></label>
+                <label class="jdveld"><span>Overige fiscale correcties (+/−)</span><input type="text" inputmode="decimal" value="{{jdF.overig}}" onChange="{{jdOn.overig}}"></label>
+              </div>
+              <div class="jdblok"><h3>Ondernemersaftrek</h3>
+                <label class="jdveld"><span>Voldoet aan urencriterium?</span><select value="{{jdF.uren}}" onChange="{{jdOn.uren}}"><option value="">Kies</option><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
+                <label class="jdveld"><span>AOW-leeftijd bereikt op 1 januari?</span><select value="{{jdF.aow}}" onChange="{{jdOn.aow}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select></label>
+                <label class="jdveld"><span>Recht op startersaftrek?</span><select value="{{jdF.starter}}" onChange="{{jdOn.starter}}"><option value="">Kies</option><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
+                <label class="jdveld"><span>Overige ondernemersaftrek</span><input type="text" inputmode="decimal" value="{{jdF.overigOa}}" onChange="{{jdOn.overigOa}}"></label>
+                <label class="jdveld"><span>MKB-winstvrijstelling toepassen?</span><select value="{{jdF.mkbToepassen}}" onChange="{{jdOn.mkbToepassen}}"><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
+              </div>
+            </div>
+            <div class="{{jdCalcCls}}">
+              <div class="jdcr jdckop"><span></span><b>{{jdJaar}}</b><sc-if value="{{jdHeeftVorig}}" hint-placeholder-val="{{ false }}"><span>{{jdVorigJaar}}</span></sc-if></div>
+              <sc-for list="{{jdCalc}}" as="cr" hint-placeholder-count="14"><div class="{{cr.cls}}"><span>{{cr.l}}</span><b>{{cr.v}}</b><sc-if value="{{jdHeeftVorig}}" hint-placeholder-val="{{ false }}"><span class="jdvv">{{cr.vv}}</span></sc-if></div></sc-for>
+              <span class="jdinfo">{{jdKiaTxt}}</span>
+              <sc-if value="{{jdHeeftZaTxt}}" hint-placeholder-val="{{ false }}"><span class="jdinfo">{{jdZaTxt}}</span></sc-if>
+              <span class="{{jdCompleetCls}}">{{jdCompleet}}</span>
+              <button type="button" class="btn primary" onClick="{{jdPdf}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>PDF fiscale positie</button>
+              <span class="jdinfo">{{jdPdfInfo}} Direct opslaan in de jaarmap op SharePoint volgt zodra de koppeling met Microsoft 365 is goedgekeurd.</span>
+            </div>
+          </div>
+
+          <div class="jdblok"><h3>Investeringen</h3>
+            <div class="jdtabel jdinv">
+              <span class="kh">Omschrijving</span><span class="kh">Aanschafdatum</span><span class="kh">Bedrag</span><span class="kh">MIA-code</span><span class="kh">EIA</span><span class="kh r">KIA-grondslag</span><span class="kh r">MIA</span><span class="kh r">EIA</span><span class="kh"></span>
+              <sc-for list="{{jdInv}}" as="iv" hint-placeholder-count="2">
+                <input type="text" aria-label="Omschrijving" value="{{iv.f.oms}}" onChange="{{iv.on.oms}}">
+                <input type="date" aria-label="Aanschafdatum" value="{{iv.f.datum}}" onChange="{{iv.on.datum}}">
+                <input type="text" inputmode="decimal" aria-label="Bedrag" value="{{iv.f.bedrag}}" onChange="{{iv.on.bedrag}}">
+                <select aria-label="MIA-code" value="{{iv.f.mia}}" onChange="{{iv.on.mia}}"><option value="">Geen</option><option value="F">F</option><option value="G">G</option><option value="A">A</option><option value="D">D</option><option value="B">B</option><option value="E">E</option></select>
+                <select aria-label="EIA" value="{{iv.f.eia}}" onChange="{{iv.on.eia}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select>
+                <span class="r">{{iv.kia}}</span><span class="r">{{iv.mia}}</span><span class="r">{{iv.eia}}</span>
+                <span class="jdrij"><span class="{{iv.stCls}}">{{iv.st}}</span><button type="button" class="jddel" onClick="{{iv.del}}" aria-label="Regel verwijderen">×</button></span>
+              </sc-for>
+            </div>
+            <sc-if value="{{jdInvLeeg}}" hint-placeholder-val="{{ false }}"><span class="jdinfo">Geen investeringen in dit jaar.</span></sc-if>
+            <div><button type="button" class="btn" onClick="{{jdInvAdd}}">+ Investering</button></div>
+          </div>
+
+          <div class="jdblok"><h3>Verkoop van bedrijfsmiddelen</h3>
+            <span class="jdinfo">{{jdDesTxt}}</span>
+            <div class="jdtabel jddes">
+              <span class="kh">Omschrijving</span><span class="kh">Verkoopdatum</span><span class="kh">Verkoopwaarde</span><span class="kh">Aanschafdatum</span><span class="kh">Eerder %</span><span class="kh">Eerder genoten aftrek</span><span class="kh">Binnen 5 jaar?</span><span class="kh r">Bijtelling</span><span class="kh"></span>
+              <sc-for list="{{jdDes}}" as="dv" hint-placeholder-count="1">
+                <input type="text" aria-label="Omschrijving" value="{{dv.f.oms}}" onChange="{{dv.on.oms}}">
+                <input type="date" aria-label="Verkoopdatum" value="{{dv.f.datum}}" onChange="{{dv.on.datum}}">
+                <input type="text" inputmode="decimal" aria-label="Verkoopwaarde" value="{{dv.f.bedrag}}" onChange="{{dv.on.bedrag}}">
+                <input type="date" aria-label="Aanschafdatum" value="{{dv.f.aanschaf}}" onChange="{{dv.on.aanschaf}}">
+                <input type="text" inputmode="decimal" aria-label="Eerder aftrekpercentage" value="{{dv.f.pct}}" onChange="{{dv.on.pct}}">
+                <input type="text" inputmode="decimal" aria-label="Eerder genoten aftrek" value="{{dv.f.eerder}}" onChange="{{dv.on.eerder}}">
+                <select aria-label="Binnen 5 jaar" value="{{dv.f.binnen5}}" onChange="{{dv.on.binnen5}}"><option value="Ja">Ja</option><option value="Nee">Nee</option></select>
+                <span class="r">{{dv.bij}}</span>
+                <span class="jdrij"><span class="jdwarn">{{dv.st}}</span><button type="button" class="jddel" onClick="{{dv.del}}" aria-label="Regel verwijderen">×</button></span>
+              </sc-for>
+            </div>
+            <div><button type="button" class="btn" onClick="{{jdDesAdd}}">+ Verkoop</button></div>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{jdTabPg}}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{jdPgGeenTar}}" hint-placeholder-val="{{ false }}"><p class="jdmelding fout">{{jdTarTxt}}</p></sc-if>
+        <div class="jdtot">
+          <div><span>Privégebruik IB (bijtelling)</span><b>{{jdPgIb}}</b><small>{{jdPgIbDetail}}</small></div>
+          <div><span>Btw-correctie privégebruik</span><b>{{jdPgBtw}}</b><small>{{jdPgBtwDetail}}</small></div>
+        </div>
+
+        <div class="jdblok"><h3>Auto's</h3>
+          <span class="jdinfo">Elke auto één keer registreren; hij blijft bij de klant voor alle jaren. Bij verkoop of vervanging de einddatum invullen en de nieuwe auto toevoegen.</span>
+          <sc-for list="{{jdAutos}}" as="au" hint-placeholder-count="1">
+            <div class="jdkaart">
+              <div class="jdkk"><b>{{au.nr}}</b><button type="button" class="jddel" onClick="{{au.del}}" aria-label="Auto verwijderen">×</button></div>
+              <div class="jdgrid">
+                <label class="jdveld"><span>Kenteken</span><input type="text" value="{{au.f.kenteken}}" onChange="{{au.on.kenteken}}"></label>
+                <label class="jdveld"><span>Merk en model</span><input type="text" value="{{au.f.model}}" onChange="{{au.on.model}}"></label>
+                <label class="jdveld"><span>Cataloguswaarde</span><input type="text" inputmode="decimal" value="{{au.f.cat}}" onChange="{{au.on.cat}}"></label>
+                <label class="jdveld"><span>Brandstof</span><select value="{{au.f.brandstof}}" onChange="{{au.on.brandstof}}"><option value="Brandstof">Brandstof</option><option value="Elektrisch">Elektrisch</option><option value="Hybride">Hybride</option></select></label>
+                <label class="jdveld"><span>Btw-aftrek bij aanschaf?</span><select value="{{au.f.btwAftrek}}" onChange="{{au.on.btwAftrek}}"><option value="Ja">Ja</option><option value="Nee">Nee</option></select></label>
+                <label class="jdveld"><span>Datum ingebruikname</span><input type="date" value="{{au.f.van}}" onChange="{{au.on.van}}"></label>
+                <label class="jdveld"><span>Einddatum (leeg = actief)</span><input type="date" value="{{au.f.tot}}" onChange="{{au.on.tot}}"></label>
+                <label class="jdveld"><span>Vrijgestelde omzet %</span><input type="text" inputmode="decimal" value="{{au.f.vrij}}" onChange="{{au.on.vrij}}"></label>
+                <label class="jdveld"><span>Bijtelling IB %</span><input type="text" inputmode="decimal" value="{{au.f.bijtel}}" onChange="{{au.on.bijtel}}"></label>
+                <label class="jdveld"><span>Km-registratie / verklaring?</span><select value="{{au.f.kmReg}}" onChange="{{au.on.kmReg}}"><option value="Nee">Nee</option><option value="Ja">Ja</option></select></label>
+                <sc-if value="{{au.kmJa}}" hint-placeholder-val="{{ false }}"><label class="jdveld"><span>Bewijs</span><select value="{{au.f.bewijs}}" onChange="{{au.on.bewijs}}"><option value="">Kies</option><option value="KM">Km-registratie</option><option value="Verklaring">Verklaring</option></select></label></sc-if>
+              </div>
+              <span class="{{au.resCls}}">{{au.res}}</span>
+            </div>
+          </sc-for>
+          <div><button type="button" class="btn" onClick="{{jdAutoAdd}}">+ Auto</button></div>
+        </div>
+
+        <div class="jdblok"><h3>Motor {{jdJaar}}</h3>
+          <sc-if value="{{jdMotorVerberg}}" hint-placeholder-val="{{ false }}"><div><button type="button" class="btn" onClick="{{jdMotorStart}}">Motor invullen voor {{jdJaar}}</button></div></sc-if>
+          <sc-if value="{{jdMotorToon}}" hint-placeholder-val="{{ true }}">
+            <span class="jdinfo">Kilometers en kosten elk jaar opnieuw invullen.</span>
+            <div class="jdgrid">
+              <label class="jdveld"><span>Zakelijke km</span><input type="text" inputmode="numeric" value="{{jdM.zak}}" onChange="{{jdMOn.zak}}"></label>
+              <label class="jdveld"><span>Woon-werk km</span><input type="text" inputmode="numeric" value="{{jdM.ww}}" onChange="{{jdMOn.ww}}"></label>
+              <label class="jdveld"><span>Privé km</span><input type="text" inputmode="numeric" value="{{jdM.priv}}" onChange="{{jdMOn.priv}}"></label>
+              <label class="jdveld"><span>Aanschaf in dit jaar (excl. btw)</span><input type="text" inputmode="decimal" value="{{jdM.aanschaf}}" onChange="{{jdMOn.aanschaf}}"></label>
+              <label class="jdveld"><span>Afschrijvingstermijn (jaren)</span><input type="text" inputmode="numeric" value="{{jdM.termijn}}" onChange="{{jdMOn.termijn}}"></label>
+              <label class="jdveld"><span>Afschrijvingskosten</span><input type="text" inputmode="decimal" value="{{jdM.afschr}}" onChange="{{jdMOn.afschr}}"></label>
+              <label class="jdveld"><span>Brandstof (excl. btw)</span><input type="text" inputmode="decimal" value="{{jdM.brandstof}}" onChange="{{jdMOn.brandstof}}"></label>
+              <label class="jdveld"><span>Motorrijtuigenbelasting</span><input type="text" inputmode="decimal" value="{{jdM.mrb}}" onChange="{{jdMOn.mrb}}"></label>
+              <label class="jdveld"><span>Reparatie, onderhoud, banden</span><input type="text" inputmode="decimal" value="{{jdM.onderhoud}}" onChange="{{jdMOn.onderhoud}}"></label>
+              <label class="jdveld"><span>Verzekering</span><input type="text" inputmode="decimal" value="{{jdM.verz}}" onChange="{{jdMOn.verz}}"></label>
+              <label class="jdveld"><span>Btw-tarief %</span><input type="text" inputmode="decimal" value="{{jdM.tarief}}" onChange="{{jdMOn.tarief}}"></label>
+            </div>
+            <span class="jdres">{{jdMRes}}</span>
+          </sc-if>
+        </div>
+
+        <div class="jdblok"><h3>Fietsen</h3>
+          <sc-for list="{{jdFietsen}}" as="fz" hint-placeholder-count="1">
+            <div class="jdkaart">
+              <div class="jdkk"><b>{{fz.nr}}</b><button type="button" class="jddel" onClick="{{fz.del}}" aria-label="Fiets verwijderen">×</button></div>
+              <div class="jdgrid">
+                <label class="jdveld"><span>Merk en model</span><input type="text" value="{{fz.f.model}}" onChange="{{fz.on.model}}"></label>
+                <label class="jdveld"><span>Consumentenprijs incl. btw</span><input type="text" inputmode="decimal" value="{{fz.f.prijs}}" onChange="{{fz.on.prijs}}"></label>
+                <label class="jdveld"><span>Datum aanschaf</span><input type="date" value="{{fz.f.aanschaf}}" onChange="{{fz.on.aanschaf}}"></label>
+                <label class="jdveld"><span>Datum ingebruikname</span><input type="date" value="{{fz.f.van}}" onChange="{{fz.on.van}}"></label>
+                <label class="jdveld"><span>Einddatum (leeg = actief)</span><input type="date" value="{{fz.f.tot}}" onChange="{{fz.on.tot}}"></label>
+              </div>
+              <span class="{{fz.resCls}}">{{fz.res}}</span>
+            </div>
+          </sc-for>
+          <div><button type="button" class="btn" onClick="{{jdFietsAdd}}">+ Fiets</button></div>
+        </div>
+      </sc-if>
+    </div>
+  </aside>
+</sc-if>
 <sc-if value="{{hasVpPop}}" hint-placeholder-val="{{ false }}">
   <form class="vppop" style="{{vpPos}}" onClick="{{noop}}" onSubmit="{{vpBewaar}}">
     <span class="ctxt">Vraagposten gemaild · {{vpPopNaam}}</span>
@@ -1410,9 +1616,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261126e"></script>
-<script src="assets/xlsx.js?v=20261126e"></script>
-<script src="assets/store.js?v=20261126e"></script>
-<script src="assets/app.js?v=20261126e"></script>
+<script src="assets/runtime.js?v=20261209a"></script>
+<script src="assets/xlsx.js?v=20261209a"></script>
+<script src="assets/jdcalc.js?v=20261209a"></script>
+<script src="assets/store.js?v=20261209a"></script>
+<script src="assets/jaardossier.js?v=20261209a"></script>
+<script src="assets/app.js?v=20261209a"></script>
 </body>
 </html>
