@@ -6,27 +6,32 @@
   var C = window.JDCALC;
   var timers = {};
   var JDUI = {};
-  // Adres van de jaardossiermap: sjabloon met {klant} en {jaar}, plus de submap per specificatie (Beheer > Jaardossier)
-  function spUrl(sp, klantMap, jaar, sub) {
-    if (!sp || !sp.url) return '';
-    var u = sp.url.replace(/\{klant\}/g, encodeURIComponent(klantMap).replace(/%2F/gi, '/')).replace(/\{jaar\}/g, String(jaar)).replace(/\/+$/, '');
-    return sub ? u + '/' + encodeURIComponent(sub) : u;
+  // Per klant: adres van de SharePoint-map met de jaardossiers; de jaarmap is dat adres plus het jaar
+  function spUrl(basis, jaar) {
+    if (!basis) return '';
+    try {
+      var u = new URL(basis.trim());
+      var id = u.searchParams.get('id');
+      if (id) { u.searchParams.set('id', id.replace(/\/+$/, '') + '/' + jaar); u.search = u.search.replace(/\+/g, '%20'); return u.toString(); }
+      u.pathname = u.pathname.replace(/\/+$/, '') + '/' + encodeURIComponent(String(jaar));
+      return u.toString();
+    } catch (e) { return ''; }
   }
+  function deelLink(basis) { return /\/:[a-z]:\//i.test(basis || ''); }
   function laadSp(app) {
-    if (app.state.jdSp || app.__jdSpLaden) return;
+    if (app.state.jdSpK || app.__jdSpLaden) return;
     if (STORE.live && !app.state.me) return;
     app.__jdSpLaden = true;
-    Promise.all([STORE.loadJdSp().catch(function () { return null; }), STORE.loadSpKlant().catch(function () { return {}; })]).then(function (r) {
-      app.__jdSpLaden = false; app.setState({ jdSp: r[0] || { url: '' }, jdSpK: r[1] || {} });
-    });
+    STORE.loadSpUrls().then(function (o) { app.__jdSpLaden = false; app.setState({ jdSpK: o || {} }); }).catch(function () { app.__jdSpLaden = false; app.setState({ jdSpK: {} }); });
   }
-  function klantMap(app, c) { var k = (app.state.jdSpK || {})[c.id]; return k || c.naam; }
-  function zetKlantMap(app, id, v) {
+  function basisVan(app, id) { return (app.state.jdSpK || {})[id] || ''; }
+  function zetBasis(app, id, v) {
     app.setState(function (st) { var k = Object.assign({}, st.jdSpK || {}); k[id] = v; return { jdSpK: k }; });
     clearTimeout(timers['spk' + id]);
-    timers['spk' + id] = setTimeout(function () { delete timers['spk' + id]; STORE.saveVervoer(id, { sp_klant: v || null }).catch(function (e) { app.setState({ saveErr: 'Mapnaam opslaan mislukt: ' + e.message }); }); }, 700);
+    timers['spk' + id] = setTimeout(function () { delete timers['spk' + id]; STORE.saveVervoer(id, { sp_url: (v || '').trim() || null }).catch(function (e) { app.setState({ saveErr: 'SharePoint-adres opslaan mislukt: ' + e.message + '. Is schema.sql al opnieuw uitgevoerd?' }); }); }, 700);
   }
-  JDUI.spOpen = function (app, c, jaar) { var u = spUrl(app.state.jdSp, klantMap(app, c), jaar); if (u) window.open(u, '_blank', 'noopener'); };
+  JDUI.spHeeft = function (app, c) { return !!spUrl(basisVan(app, c.id), JAAR); };
+  JDUI.spOpen = function (app, c, jaar) { var u = spUrl(basisVan(app, c.id), jaar); if (u) window.open(u, '_blank', 'noopener'); };
 
   function eur(v, dec) {
     if (v === null || v === undefined || v === '' || isNaN(v)) return '';
@@ -67,10 +72,10 @@
       .catch(function (e) { app.__jdPLaden = false; app.setState({ jdP: kopie(C.STANDAARD), saveErr: 'Fiscale parameters laden mislukt: ' + e.message }); });
   }
 
-  JDUI.open = function (app, c, jaar, tab) {
+  JDUI.open = function (app, c, jaar, tab, alleenPg) {
     jaar = jaar || (JAAR - 1);
     flush(app).then(function () {
-      app.setState({ jd: { id: c.id, naam: c.naam, jaar: jaar, tab: tab || (app.state.jd && app.state.jd.tab) || 'fp', laden: true, bewaard: '' } });
+      app.setState({ jd: { id: c.id, naam: c.naam, jaar: jaar, tab: alleenPg ? 'pg' : (tab || 'fp'), alleenPg: !!alleenPg, laden: true, bewaard: '' } });
       laadParams(app);
       STORE.loadJd(c.id, jaar).then(function (r) {
         r.nu.specs = r.nu.specs || {}; r.nu.fp = r.nu.fp || {}; r.nu.inv = r.nu.inv || []; r.nu.des = r.nu.des || []; r.nu.motor = r.nu.motor || {};
@@ -87,35 +92,38 @@
   // ---------------------------------------------------------------- weergave
   JDUI.vals = function (app, s) {
     laadSp(app);
-    var out = { jdOpen: !!s.jd, jdSpGeenAlg: !(s.jdSp && s.jdSp.url) };
+    var out = { jdOpen: !!s.jd };
     var selC = s.sel ? (s.clients || []).filter(function (x) { return x.id === s.sel; })[0] : null;
     if (selC) {
-      var kj = s.kjdJaar || (JAAR - 1);
+      var kj = s.kjdJaar || (JAAR - 1), basis = basisVan(app, selC.id);
       Object.assign(out, { kjdJaar: String(kj), kjdJaren: [JAAR - 3, JAAR - 2, JAAR - 1, JAAR].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }),
         kjdKies: function (ev) { app.setState({ kjdJaar: parseInt(ev.target.value, 10) }); },
-        kjdFp: function () { JDUI.open(app, selC, kj, 'fp'); }, kjdPg: function () { JDUI.open(app, selC, kj, 'pg'); },
-        kjdSp: function () { JDUI.spOpen(app, selC, kj); },
-        kjdSpKlant: (s.jdSpK || {})[selC.id] || '', kjdSpPh: selC.naam, kjdSpOn: function (ev) { zetKlantMap(app, selC.id, ev.target.value); } });
+        kjdPg: function () { JDUI.open(app, selC, kj, 'pg', true); },
+        kjdSp: function () { JDUI.spOpen(app, selC, kj); }, kjdSpGeen: !spUrl(basis, kj),
+        kjdSpUrl: basis, kjdSpOn: function (ev) { zetBasis(app, selC.id, ev.target.value); },
+        kjdSpVb: spUrl(basis, kj) ? 'Jaarmap ' + kj + ': ' + decodeURIComponent(spUrl(basis, kj)) : '',
+        kjdSpDeel: deelLink(basis), kjdHeeftVb: !!spUrl(basis, kj) && !deelLink(basis) });
     }
     out.bFiscCls = s.bsub === 'fisc' ? 'sub on' : 'sub';
     out.bFisc = function () { app.setState({ bsub: 'fisc', mutMode: 'menu', editId: null, err: '', mutMsg: '' }); };
     out.showFisc = s.bsub === 'fisc' && s.page === 'beheer';
-    if (out.showFisc) { laadParams(app); Object.assign(out, beheerVals(app, s), spBeheer(app, s)); }
+    if (out.showFisc) { laadParams(app); Object.assign(out, beheerVals(app, s)); }
     if (!s.jd) return out;
     var jd = s.jd, client = (s.clients || []).filter(function (x) { return x.id === jd.id; })[0] || {};
     out.jdNaam = jd.naam; out.jdJaar = String(jd.jaar);
     out.jdJaren = [JAAR - 3, JAAR - 2, JAAR - 1, JAAR].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; });
-    out.jdKiesJaar = function (ev) { JDUI.open(app, client.id ? client : { id: jd.id, naam: jd.naam }, parseInt(ev.target.value, 10)); };
+    out.jdKiesJaar = function (ev) { JDUI.open(app, client.id ? client : { id: jd.id, naam: jd.naam }, parseInt(ev.target.value, 10), jd.tab, jd.alleenPg); };
     out.jdSluit = function () { JDUI.sluit(app); };
     out.jdStop = function (ev) { ev.stopPropagation(); };
     out.jdSpOpen = function () { JDUI.spOpen(app, client.id ? client : { id: jd.id, naam: jd.naam }, jd.jaar); };
-    out.jdTabs = [['fp', 'Fiscale positie'], ['pg', 'Privégebruik']].map(function (t) {
+    out.jdSpGeen = !spUrl(basisVan(app, jd.id), jd.jaar);
+    out.jdTabs = (jd.alleenPg ? [['pg', 'Privégebruik']] : [['fp', 'Fiscale positie'], ['pg', 'Privégebruik']]).map(function (t) {
       return { l: t[1], cls: jd.tab === t[0] ? 'jdtab on' : 'jdtab', pick: function () { zetJd(app, function (j) { j.tab = t[0]; }); } };
     });
     out.jdLaden = !!jd.laden; out.jdFout = jd.fout || ''; out.jdHeeftFout = !!jd.fout;
     out.jdBewaard = jd.bewaard || '';
     out.jdKlaar = !jd.laden && !jd.fout && !!jd.nu;
-    out.jdTabFp = out.jdKlaar && jd.tab === 'fp';
+    out.jdTabFp = out.jdKlaar && jd.tab === 'fp' && !jd.alleenPg;
     out.jdTabPg = out.jdKlaar && jd.tab === 'pg';
     if (!out.jdKlaar) return out;
 
@@ -468,17 +476,6 @@
     };
     out.fiscMsg = s.fiscMsg || ''; out.heeftFiscMsg = !!s.fiscMsg;
     return out;
-  }
-
-  function spBeheer(app, s) {
-    var sp = s.jdSpConcept || s.jdSp || { url: '' }, zet = function (fn) { app.setState(function (st) { var c = kopie(st.jdSpConcept || st.jdSp || { url: '' }); fn(c); return { jdSpConcept: c, spMsg: '' }; }); };
-    return {
-      spUrlV: sp.url || '', spUrlOn: function (ev) { var v = ev.target.value.trim(); zet(function (c) { c.url = v; }); },
-      spVoorbeeld: sp.url ? spUrl(sp, 'Voorbeeld Klant', JAAR - 1) : 'Nog geen adres ingevuld.',
-      spBewerkt: !!s.jdSpConcept, spNietBewerkt: !s.jdSpConcept, spMsg: s.spMsg || '', heeftSpMsg: !!s.spMsg,
-      spOpslaan: function () { var c = app.state.jdSpConcept; if (!c) return; STORE.saveJdSp(c).then(function () { app.setState({ jdSp: c, jdSpConcept: null, spMsg: 'Opgeslagen.' }); }).catch(function (e) { app.setState({ saveErr: 'Opslaan mislukt: ' + e.message }); }); },
-      spAnnuleer: function () { app.setState({ jdSpConcept: null, spMsg: '' }); }
-    };
   }
 
   window.JDUI = JDUI;

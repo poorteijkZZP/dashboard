@@ -1051,7 +1051,7 @@ class Component extends DCLogic {
       return { l:x[1], v:t.klaar + ' van ' + t.tot, pct:pct + '%', bar:'width: ' + pct + '%' };
     });
     var jwRows = jwLijst.map(function (c) {
-      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spTitel:'Jaardossier ' + vj() + ' op SharePoint',
+      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spGeen: !JDUI.spHeeft(self, c), spTitel: JDUI.spHeeft(self, c) ? 'Jaardossier ' + vj() + ' op SharePoint' : 'Nog geen SharePoint-adres: vul het in op het klantscherm, tabblad Jaardossier', fisc:function () { JDUI.open(self, c, vj(), 'fp'); },
         tiles:[tegel(c, 'c25', 0, 'Controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
         status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '' };
     });

@@ -262,8 +262,8 @@ create table if not exists public.klant_vervoer (
   gewijzigd_door text,
   gewijzigd_op timestamptz not null default now()
 );
--- Afwijkende mapnaam van de klant op SharePoint (leeg = klantnaam uit het dashboard)
-alter table public.klant_vervoer add column if not exists sp_klant text;
+-- SharePoint-adres van de map met de jaardossiers van de klant (de jaarmap is dit adres plus het jaar)
+alter table public.klant_vervoer add column if not exists sp_url text;
 -- Fiscale parameters per jaar (alleen beheer wijzigt)
 create table if not exists public.fiscale_parameters (
   jaar int primary key,

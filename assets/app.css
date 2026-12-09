@@ -824,3 +824,6 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .kjdknop b{font-size:14.5px}
 .kjdknop span{font-size:12.5px;color:var(--tx-5e5e5e)}
 .kjd .btn{align-self:flex-start}
+
+.jwknoppen{justify-self:end;display:flex;gap:6px;flex-wrap:wrap}
+.jdknop.fisc{border-color:var(--ln-ffbf80);background:var(--bg-fff8f1);color:var(--tx-8a3f00)}

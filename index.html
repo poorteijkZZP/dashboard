@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209d">
-<script src="assets/thema.js?v=20261209d"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209e">
+<script src="assets/thema.js?v=20261209e"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -559,13 +559,13 @@
 
           <sc-if value="{{tJd}}" hint-placeholder-val="{{ false }}">
             <div class="kjd">
+              <label class="field">SharePoint-map met de jaardossiers van deze klant<input type="url" placeholder="https://…sharepoint.com/…/Klantnaam/Jaardossier" value="{{kjdSpUrl}}" onChange="{{kjdSpOn}}"></label>
+              <span class="jdinfo">Open in SharePoint de map waarin de jaarmappen (2024, 2025, …) van deze klant staan en kopieer het adres uit de adresbalk.</span>
+              <sc-if value="{{kjdSpDeel}}" hint-placeholder-val="{{ false }}"><span class="jdmelding">Dit lijkt een deellink. Gebruik het adres uit de adresbalk terwijl de map open staat, anders kan het jaar er niet achter.</span></sc-if>
               <div class="kjdrij"><span class="jdlabel">Boekjaar</span><select class="jdjaar" aria-label="Boekjaar" value="{{kjdJaar}}" onChange="{{kjdKies}}"><sc-for list="{{kjdJaren}}" as="ky" hint-placeholder-count="4"><option value="{{ky.v}}">{{ky.l}}</option></sc-for></select></div>
-              <button type="button" class="kjdknop" onClick="{{kjdFp}}"><b>Fiscale positie {{kjdJaar}}</b><span>winst, gemengde kosten, investeringen, ondernemersaftrek</span></button>
+              <button type="button" class="btn" disabled="{{kjdSpGeen}}" onClick="{{kjdSp}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Open jaardossier {{kjdJaar}} op SharePoint</button>
+              <sc-if value="{{kjdHeeftVb}}" hint-placeholder-val="{{ false }}"><span class="jdinfo" style="word-break: break-all">{{kjdSpVb}}</span></sc-if>
               <button type="button" class="kjdknop" onClick="{{kjdPg}}"><b>Privégebruik {{kjdJaar}}</b><span>auto, motor en fiets</span></button>
-              <button type="button" class="btn" disabled="{{jdSpGeenAlg}}" onClick="{{kjdSp}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Open jaardossier {{kjdJaar}} op SharePoint</button>
-              <sc-if value="{{jdSpGeenAlg}}" hint-placeholder-val="{{ false }}"><span class="jdinfo">Het adres van de jaarmap stel je in bij Beheer &gt; Jaardossier.</span></sc-if>
-              <label class="field">Mapnaam klant op SharePoint<input type="text" placeholder="{{kjdSpPh}}" value="{{kjdSpKlant}}" onChange="{{kjdSpOn}}"></label>
-              <span class="jdinfo">Alleen invullen als de map op SharePoint anders heet dan de klant in het dashboard.</span>
             </div>
           </sc-if>
 
@@ -606,7 +606,7 @@
         <button type="button" class="{{bJaarCls}}" onClick="{{bJaar}}">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Jaar en instellingen</button>
         <button type="button" class="{{bFiscCls}}" onClick="{{bFisc}}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Jaardossier</button>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"></path><circle cx="7" cy="7" r="2.5"></circle><circle cx="17" cy="17" r="2.5"></circle></svg>Fiscale parameters</button>
         <sc-if value="{{isDemo}}" hint-placeholder-val="{{ true }}">
           <div style="border-top: 1px solid var(--ln-e4e2df); margin: 6px 0 2px"></div>
           <button type="button" class="sub" style="font-size: 13px; color: var(--tx-6b6b6b)" onClick="{{demoReset}}">{{demoResetLabel}}</button>
@@ -934,19 +934,6 @@
         </sc-if>
 
         <sc-if value="{{showFisc}}" hint-placeholder-val="{{ false }}">
-          <section class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px">
-            <div style="display: flex; flex-direction: column; gap: 4px">
-              <span style="font-size: 20px; font-weight: 800">Jaardossier op SharePoint</span>
-              <span style="font-size: 13px; color: var(--tx-5e5e5e)">Adres van de jaardossiermap van een klant, met {klant} en {jaar} op de plek van de klantnaam en het jaar. Open in SharePoint de jaardossiermap van een klant, kopieer het adres uit de adresbalk en vervang de klantnaam en het jaar.</span>
-            </div>
-            <label class="field">Adres jaardossiermap<input type="text" placeholder="https://…sharepoint.com/sites/…/Klanten/{klant}/{jaar}/Jaardossier" value="{{spUrlV}}" onChange="{{spUrlOn}}"></label>
-            <span style="font-size: 12.5px; color: var(--tx-5e5e5e); word-break: break-all">Voorbeeld: {{spVoorbeeld}}</span>
-            <div style="display: flex; gap: 8px; align-items: center">
-              <button type="button" class="btn primary" disabled="{{spNietBewerkt}}" onClick="{{spOpslaan}}">Opslaan</button>
-              <sc-if value="{{spBewerkt}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{spAnnuleer}}">Annuleren</button></sc-if>
-              <sc-if value="{{heeftSpMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--tx-5e5e5e)">{{spMsg}}</span></sc-if>
-            </div>
-          </section>
           <section class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
             <div style="display: flex; flex-direction: column; gap: 4px">
               <span style="font-size: 20px; font-weight: 800">Fiscale parameters per jaar</span>
@@ -1432,7 +1419,7 @@
           <div style="display: flex; gap: 6px">
             <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} breed" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
           </div>
-          <button type="button" class="jdknop" disabled="{{jdSpGeenAlg}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button>
+          <span class="jwknoppen"><button type="button" class="jdknop" disabled="{{jr.spGeen}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button><button type="button" class="jdknop fisc" onClick="{{jr.fisc}}" title="Fiscale positie en privégebruik"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h8M8 15h5"></path></svg>Fiscale positie en privégebruik</button></span>
         </div>
       </sc-for>
       <sc-if value="{{jwLeeg}}" hint-placeholder-val="{{ false }}"><div style="padding: 30px 16px; text-align: center; color: var(--tx-5e5e5e); font-size: 14px">Niets in deze weergave.</div></sc-if>
@@ -1446,7 +1433,7 @@
     <header class="jdkop">
       <div class="jdtitel"><span class="jdlabel">Jaardossier</span><b>{{jdNaam}}</b></div>
       <select class="jdjaar" aria-label="Boekjaar" value="{{jdJaar}}" onChange="{{jdKiesJaar}}"><sc-for list="{{jdJaren}}" as="jy" hint-placeholder-count="4"><option value="{{jy.v}}">{{jy.l}}</option></sc-for></select>
-      <button type="button" class="btn" disabled="{{jdSpGeenAlg}}" onClick="{{jdSpOpen}}" title="Jaardossier op SharePoint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button>
+      <button type="button" class="btn" disabled="{{jdSpGeen}}" onClick="{{jdSpOpen}}" title="Jaardossier op SharePoint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button>
       <span class="jdbewaard">{{jdBewaard}}</span>
       <button type="button" class="jdx" onClick="{{jdSluit}}" aria-label="Sluiten">×</button>
     </header>
@@ -1631,11 +1618,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209d"></script>
-<script src="assets/xlsx.js?v=20261209d"></script>
-<script src="assets/jdcalc.js?v=20261209d"></script>
-<script src="assets/store.js?v=20261209d"></script>
-<script src="assets/jaardossier.js?v=20261209d"></script>
-<script src="assets/app.js?v=20261209d"></script>
+<script src="assets/runtime.js?v=20261209e"></script>
+<script src="assets/xlsx.js?v=20261209e"></script>
+<script src="assets/jdcalc.js?v=20261209e"></script>
+<script src="assets/store.js?v=20261209e"></script>
+<script src="assets/jaardossier.js?v=20261209e"></script>
+<script src="assets/app.js?v=20261209e"></script>
 </body>
 </html>
