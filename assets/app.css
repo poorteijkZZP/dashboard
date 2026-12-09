@@ -827,3 +827,10 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 
 .jwknoppen{justify-self:end;display:flex;gap:6px;flex-wrap:wrap}
 .jdknop.fisc{border-color:var(--ln-ffbf80);background:var(--bg-fff8f1);color:var(--tx-8a3f00)}
+
+.jwrow .jwt{width:128px;min-width:128px;height:32px;padding:0 6px;font-size:12.5px;justify-content:center;box-sizing:border-box}
+.jwrow .jdknop.jwt{display:inline-flex;gap:5px}
+.jdopen{width:24px;height:32px;margin-left:-8px;border-radius:0 8px 8px 0;border:1px solid var(--ln-d0ccc6);border-left:0;background:var(--bg-ffffff);color:var(--tx-5e5e5e);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.jdopen:hover{color:var(--tx-8a3f00);background:var(--bg-fff8f1)}
+.jwrow{grid-template-columns:28px minmax(200px,340px) 1fr}
+.jwtiles{display:flex;gap:6px;align-items:center;flex-wrap:wrap}

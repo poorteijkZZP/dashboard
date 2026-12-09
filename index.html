@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261209e">
-<script src="assets/thema.js?v=20261209e"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261209f">
+<script src="assets/thema.js?v=20261209f"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -1393,8 +1393,9 @@
     </div>
     <div class="stappen">
       <div><b>1. Controle V&amp;W</b><span>verlies- en winstrekening gecontroleerd</span></div>
-      <div><b>2. Jaarwerk</b><span>balans in SB, rapporten in jaarmap, fiscale positie en privégebruik</span></div>
-      <div><b>3. IB</b><span>aangifte opgemaakt, concept naar klant</span></div>
+      <div><b>2. Jaarwerk</b><span>balans in SB, rapporten in jaarmap, privégebruik</span></div>
+      <div><b>3. Fiscale positie</b><span>berekend en als PDF in de jaarmap</span></div>
+      <div><b>4. IB</b><span>aangifte opgemaakt, concept naar klant</span></div>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 8px">
       <sc-for list="{{jwKnoppen}}" as="jk" hint-placeholder-count="6"><button type="button" class="{{jk.cls}}" onClick="{{jk.pick}}">{{jk.l}}<b>{{jk.n}}</b></button></sc-for>
@@ -1416,10 +1417,12 @@
         <div class="jwrow">
           <span class="av" style="{{jr.avS}}">{{jr.init}}</span>
           <span class="jwnaam"><button type="button" class="name" style="min-width: 0; text-align: left" onClick="{{jr.open}}">{{jr.naam}}</button><sc-if value="{{jr.hasStatus}}" hint-placeholder-val="{{ false }}"><span class="ntag z">{{jr.status}}</span></sc-if></span>
-          <div style="display: flex; gap: 6px">
-            <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} breed" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
+          <div class="jwtiles">
+            <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for><button type="button" class="jdopen" onClick="{{jr.fisc}}" title="Fiscale positie openen" aria-label="Fiscale positie openen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
+            <sc-for list="{{jr.tileIb}}" as="tt" hint-placeholder-count="1"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
+            <button type="button" class="jdknop jwt" onClick="{{jr.prive}}" title="Privégebruik auto, motor en fiets">Privégebruik</button>
+            <button type="button" class="jdknop jwt" disabled="{{jr.spGeen}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button>
           </div>
-          <span class="jwknoppen"><button type="button" class="jdknop" disabled="{{jr.spGeen}}" onClick="{{jr.sp}}" title="{{jr.spTitel}}" aria-label="{{jr.spTitel}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>SharePoint</button><button type="button" class="jdknop fisc" onClick="{{jr.fisc}}" title="Fiscale positie en privégebruik"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h8M8 15h5"></path></svg>Fiscale positie en privégebruik</button></span>
         </div>
       </sc-for>
       <sc-if value="{{jwLeeg}}" hint-placeholder-val="{{ false }}"><div style="padding: 30px 16px; text-align: center; color: var(--tx-5e5e5e); font-size: 14px">Niets in deze weergave.</div></sc-if>
@@ -1618,11 +1621,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261209e"></script>
-<script src="assets/xlsx.js?v=20261209e"></script>
-<script src="assets/jdcalc.js?v=20261209e"></script>
-<script src="assets/store.js?v=20261209e"></script>
-<script src="assets/jaardossier.js?v=20261209e"></script>
-<script src="assets/app.js?v=20261209e"></script>
+<script src="assets/runtime.js?v=20261209f"></script>
+<script src="assets/xlsx.js?v=20261209f"></script>
+<script src="assets/jdcalc.js?v=20261209f"></script>
+<script src="assets/store.js?v=20261209f"></script>
+<script src="assets/jaardossier.js?v=20261209f"></script>
+<script src="assets/app.js?v=20261209f"></script>
 </body>
 </html>

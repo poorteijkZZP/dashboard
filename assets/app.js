@@ -47,6 +47,7 @@ function C(o) {
   c.months = ms;
   c.btw = c.btw.map(function (x) { return !!x; });
   var bmIdx = o.btwm || []; c.btwm = []; for (var b = 0; b < 12; b++) c.btwm.push(bmIdx.indexOf(b) >= 0);
+  if (c.fp25 === undefined) c.fp25 = c.jw25;
   c.vanY = parseInt(c.vanY, 10); c.vanQ = parseInt(c.vanQ, 10);
   if (!c.btwid && c.btwnr) c.btwid = c.btwnr.replace('NL0000', 'NL0040').replace('B01', 'B23');
   if (FACT[c.pakket]) c.facturen = FACT[c.pakket];
@@ -84,7 +85,7 @@ var SEED = [
 ];
 
 
-function demoLoad() { try { var x = localStorage.getItem(DEMO_KEY); if (x) return JSON.parse(x); } catch (e) {} return SEED; }
+function demoLoad() { try { var x = localStorage.getItem(DEMO_KEY); if (x) return JSON.parse(x).map(function (c) { if (c.fp25 === undefined) c.fp25 = c.jw25 === undefined ? null : c.jw25; return c; }); } catch (e) {} return SEED; }
 function sIdx(c) { return !c.vanY || c.vanQ == null || c.vanQ === '' || isNaN(c.vanQ) || parseInt(c.vanY, 10) < JAAR ? 0 : (parseInt(c.vanY, 10) === JAAR ? parseInt(c.vanQ, 10) * 3 : 12); }
 function mNa(c, i) { return (!!c.mna && c.mna[i]) || i < sIdx(c) || (!!c.einde && i > c.einde.adm) || (c.freq === 'kwartaal' && i % 3 !== 0); }
 function btwNa(c, q) { return (!!c.bna && c.bna[q]) || c.regime !== 'Normaal' || (q * 3 + 2) < sIdx(c) || (!!c.einde && q > c.einde.btw); }
@@ -117,7 +118,7 @@ function bDue(c, q) {
   return lopend(c) && !btwNa(c, q) && !c.btw[q] && !wk(c, 'btw' + (q + 1)) && kwartaalVoorbij(q) && !bLate(c, q);
 }
 function heeftWacht(c) { if (!lopend(c) || !c.wacht) return false; for (var k in c.wacht) if (c.wacht[k]) return true; return false; }
-var WLBL = { cq1:'controle Q1', cq2:'controle Q2', cq3:'controle Q3', c25:'controle jaar', jw25:'jaarwerk', ib25:'IB' };
+var WLBL = { cq1:'controle Q1', cq2:'controle Q2', cq3:'controle Q3', c25:'controle jaar', jw25:'jaarwerk', fp25:'fiscale positie', ib25:'IB' };
 function wachtLabels(c) { var out = []; Object.keys(WLBL).forEach(function (k) { if (wk(c, k) && !c[k]) out.push(WLBL[k]); }); for (var i = 0; i < 12; i++) if (wk(c, 'm' + (i + 1)) && !c.months[i]) out.push(MONTHS[i]); if (BTWM && c.btwMaand) { for (var j = 0; j < 12; j++) if (bmWacht(c, j) && !bmNa(c, j)) out.push('Btw ' + MONTHS[j]); } else for (var q = 0; q < 4; q++) if (wk(c, 'btw' + (q + 1)) && !c.btw[q]) out.push('Btw Q' + (q + 1)); return out; }
 function lateLabels(c) { var out = []; for (var i = 0; i < 12; i++) if (mLate(c, i)) out.push(c.freq === 'kwartaal' ? 'Q' + (Math.floor(i / 3) + 1) : MONTHS[i]); return out; }
 function btwOpenNu(c) { for (var q = 0; q < 4; q++) if (bLate(c, q) || bDue(c, q)) return true; return false; }
@@ -527,7 +528,7 @@ class Component extends DCLogic {
       var row = STORE.nieuwJaarRij(c, next), n = Object.assign({}, c);
       n.months = []; n.mna = []; for (var i = 1; i <= 12; i++) { n.months.push(!!row['m' + i]); n.mna.push(row['m' + i] === null); }
       n.btw = []; n.bna = []; for (var q = 1; q <= 4; q++) { n.btw.push(!!row['btw' + q]); n.bna.push(row['btw' + q] === null); }
-      n.btwm = []; n.cq1 = row.controle_q1; n.cq2 = row.controle_q2; n.cq3 = row.controle_q3; n.c25 = row.controle_vj; n.jw25 = row.jaarwerk_vj; n.ib25 = row.ib_vj; n.wacht = {}; n.j25na = false;
+      n.btwm = []; n.cq1 = row.controle_q1; n.cq2 = row.controle_q2; n.cq3 = row.controle_q3; n.c25 = row.controle_vj; n.jw25 = row.jaarwerk_vj; n.fp25 = row.fiscpos_vj; n.ib25 = row.ib_vj; n.wacht = {}; n.j25na = false;
       return n;
     });
     JAAR = next;
@@ -559,7 +560,7 @@ class Component extends DCLogic {
       this.upd(id, function (n) {
         Object.keys(f).forEach(function (k) { n[k] = f[k]; }); n.vanY = parseInt(f.vanY, 10); n.vanQ = parseInt(f.vanQ, 10);
         // Diensten aan of uit: het jaarwerk over vorig jaar meteen laten meebewegen (wat al gedaan is blijft staan)
-        [['dCtrl', 'c25'], ['dJw', 'jw25'], ['dIb', 'ib25']].forEach(function (x) {
+        [['dCtrl', 'c25'], ['dJw', 'jw25'], ['dJw', 'fp25'], ['dIb', 'ib25']].forEach(function (x) {
           if (f[x[0]] === false && n[x[1]] !== true && n[x[1]] !== 1) n[x[1]] = null;
           if (f[x[0]] !== false && (n[x[1]] === null || n[x[1]] === undefined) && !n.j25na && n.vanY < JAAR) n[x[1]] = false;
         });
@@ -568,7 +569,7 @@ class Component extends DCLogic {
       return;
     }
     var nid = this.state.clients.reduce(function (m, c) { return Math.max(m, c.id); }, 0) + 1;
-    var nc = C(Object.assign({}, f, { id:nid, m:0, btw:[0,0,0,0], cq2:0, cq3:0, c25: f.dCtrl === false ? null : 0, jw25: f.dJw === false ? null : 0, ib25: f.dIb === false ? null : 0, j25na:parseInt(f.vanY, 10) >= JAAR,
+    var nc = C(Object.assign({}, f, { id:nid, m:0, btw:[0,0,0,0], cq2:0, cq3:0, c25: f.dCtrl === false ? null : 0, jw25: f.dJw === false ? null : 0, fp25: f.dJw === false ? null : 0, ib25: f.dIb === false ? null : 0, j25na:parseInt(f.vanY, 10) >= JAAR,
       log:[{ wie:role, wat:'Klant aangemaakt (klant vanaf ' + f.vanY + ' Q' + (parseInt(f.vanQ, 10) + 1) + '). Voortgangsregel ' + JAAR + ' automatisch toegevoegd.', wanneer:nowLabel() }] }));
     if (STORE.live) {
       var self = this;
@@ -673,7 +674,7 @@ class Component extends DCLogic {
       var on, na, late = false, due = false, w = false;
       if (key === 'm') { on = c.months[idx]; na = mNa(c, idx); late = mLate(c, idx); due = mDue(c, idx); w = wk(c, 'm' + (idx + 1)) && !on; }
       else if (key === 'btw') { on = c.btw[idx]; na = btwNa(c, idx) || !lopend(c); late = bLate(c, idx); due = bDue(c, idx); w = wk(c, 'btw' + (idx + 1)) && !on; }
-      else { on = !!c[key]; na = c[key] === null || c[key] === undefined || (c.j25na && (key === 'c25' || key === 'jw25' || key === 'ib25')); w = wk(c, key) && !on; }
+      else { on = !!c[key]; na = c[key] === null || c[key] === undefined || (c.j25na && (key === 'c25' || key === 'jw25' || key === 'fp25' || key === 'ib25')); w = wk(c, key) && !on; }
       var cls = 'tt ' + (na ? 'n' : on ? 'd' : w ? 'w' : late ? 'l' : due ? 'u' : 'o') + (self.__net === c.id + '|' + key + '|' + idx ? ' net' : '');
       var stTxt = na ? 'n.v.t.' : on ? 'gedaan' : w ? 'wacht op klant' : late ? 'achterstand' : due ? 'nu doen' : 'open';
       return { isTile:true, isSep:false, telt: key !== 'm' || admTelt(c, idx), kind: key === 'm' ? 'adm' : key === 'btw' ? 'btw' : 'ctrl', l:l, cls:cls, na:na, st: na ? 'n' : on ? 'd' : w ? 'w' : late ? 'l' : 'o',
@@ -942,8 +943,8 @@ class Component extends DCLogic {
       return o;
     });
     var wWacht = mijn.filter(heeftWacht).map(function (c) { return item(c, 'wacht op: ' + wachtLabels(c).join(', ')); });
-    var veldOpen = function (c, k) { var v = c[k]; return v !== null && v !== undefined && !v && !(c.j25na && (k === 'c25' || k === 'jw25' || k === 'ib25')); };
-    var veldToep = function (c, k) { var v = c[k]; return v !== null && v !== undefined && !(c.j25na && (k === 'c25' || k === 'jw25' || k === 'ib25')); };
+    var veldOpen = function (c, k) { var v = c[k]; return v !== null && v !== undefined && !v && !(c.j25na && (k === 'c25' || k === 'jw25' || k === 'fp25' || k === 'ib25')); };
+    var veldToep = function (c, k) { var v = c[k]; return v !== null && v !== undefined && !(c.j25na && (k === 'c25' || k === 'jw25' || k === 'fp25' || k === 'ib25')); };
     var lijstVeld = function (k, l, info) {
       return mijn.filter(function (c) { return veldOpen(c, k); }).map(function (c) { var t = tegel(c, k, 0, l, info); return item(c, wk(c, k) ? 'wacht op klant' : 'open', { l:t.l, cls:t.cls, t:t.t, click:t.click, menu:t.menu }); });
     };
@@ -1039,28 +1040,28 @@ class Component extends DCLogic {
 
     // ---- Jaarwerk
     var jwWie = s.jwWie || (ADMINS.indexOf(role) >= 0 ? role : 'alle');
-    var jwBasis = all.filter(function (c) { return (lopend(c) || c.status === 'Opgezegd') && !c.j25na && (c.jw25 !== null || c.ib25 !== null || c.c25 !== null); });
+    var jwBasis = all.filter(function (c) { return (lopend(c) || c.status === 'Opgezegd') && !c.j25na && (c.jw25 !== null || c.ib25 !== null || c.c25 !== null || (c.fp25 !== null && c.fp25 !== undefined)); });
     var jwVan = jwBasis.filter(function (c) { return jwWie === 'alle' || c.admin === jwWie; });
     var isOpen = function (v) { return v !== null && v !== undefined && !v; };
-    var jwOpenF = function (c) { return isOpen(c.c25) || isOpen(c.jw25) || isOpen(c.ib25); };
-    var jwPas = { alles:function () { return true; }, open:jwOpenF, klaar:function (c) { return !jwOpenF(c); }, ctrl:function (c) { return isOpen(c.c25); }, jw:function (c) { return isOpen(c.jw25); }, ib:function (c) { return isOpen(c.ib25); } };
+    var jwOpenF = function (c) { return isOpen(c.c25) || isOpen(c.jw25) || isOpen(c.fp25) || isOpen(c.ib25); };
+    var jwPas = { alles:function () { return true; }, open:jwOpenF, klaar:function (c) { return !jwOpenF(c); }, ctrl:function (c) { return isOpen(c.c25); }, jw:function (c) { return isOpen(c.jw25); }, fp:function (c) { return isOpen(c.fp25); }, ib:function (c) { return isOpen(c.ib25); } };
     var jwLijst = jwVan.filter(jwPas[s.jwF] || jwOpenF).sort(function (x, y) { return x.naam.localeCompare(y.naam); });
     var telK = function (lst, k) { var n = lst.filter(function (c) { return c[k] !== null && c[k] !== undefined; }); return { klaar: n.filter(function (c) { return !!c[k]; }).length, tot: n.length }; };
-    var jwStat = [['c25', 'Controle V&W ' + vj()], ['jw25', 'Jaarwerk ' + vj()], ['ib25', 'IB-aangifte ' + vj()]].map(function (x) {
+    var jwStat = [['c25', 'Controle V&W ' + vj()], ['jw25', 'Jaarwerk ' + vj()], ['fp25', 'Fiscale positie ' + vj()], ['ib25', 'IB-aangifte ' + vj()]].map(function (x) {
       var t = telK(jwVan, x[0]), pct = t.tot ? Math.round(t.klaar / t.tot * 100) : 100;
       return { l:x[1], v:t.klaar + ' van ' + t.tot, pct:pct + '%', bar:'width: ' + pct + '%' };
     });
     var jwRows = jwLijst.map(function (c) {
-      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spGeen: !JDUI.spHeeft(self, c), spTitel: JDUI.spHeeft(self, c) ? 'Jaardossier ' + vj() + ' op SharePoint' : 'Nog geen SharePoint-adres: vul het in op het klantscherm, tabblad Jaardossier', fisc:function () { JDUI.open(self, c, vj(), 'fp'); },
-        tiles:[tegel(c, 'c25', 0, 'Controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
+      return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spGeen: !JDUI.spHeeft(self, c), spTitel: JDUI.spHeeft(self, c) ? 'Jaardossier ' + vj() + ' op SharePoint' : 'Nog geen SharePoint-adres: vul het in op het klantscherm, tabblad Jaardossier', fisc:function () { JDUI.open(self, c, vj(), 'fp'); }, prive:function () { JDUI.open(self, c, vj(), 'pg'); },
+        tiles:[tegel(c, 'c25', 0, 'Controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'fp25', 0, 'Fiscale positie', 'Fiscale positie ' + vj())], tileIb:[tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
         status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '' };
     });
     var jwSeg = function (id) { return s.jwF === id ? 'seg on' : 'seg'; };
     var jwExport = function () {
       var st = function (c, k) { var v = c[k]; if (v === null || v === undefined || c.j25na) return 'n.v.t.'; return v ? 'Gedaan' : wk(c, k) ? 'Wacht op klant' : 'Open'; };
-      var naamF = { open:'nog open', klaar:'klaar', alles:'alle klanten', ctrl:'controle open', jw:'jaarwerk open', ib:'IB open' }[s.jwF] || 'nog open';
+      var naamF = { open:'nog open', klaar:'klaar', alles:'alle klanten', ctrl:'controle open', jw:'jaarwerk open', fp:'fiscale positie open', ib:'IB open' }[s.jwF] || 'nog open';
       downloadXlsx('Jaarwerk ' + vj() + ' ' + naamF + ' ' + (jwWie === 'alle' ? 'iedereen' : initial(jwWie)) + ' ' + vandaagIso() + '.xlsx',
-        [{ name:'Jaarwerk ' + vj(), rows:[['Klant', 'Administrateur', 'Status', 'Controle ' + vj(), 'Jaarwerk ' + vj(), 'IB-aangifte ' + vj(), 'E-mailadres']].concat(jwLijst.map(function (c) { return [c.naam, initial(c.admin), c.status, st(c, 'c25'), st(c, 'jw25'), st(c, 'ib25'), c.email || '']; })) }]);
+        [{ name:'Jaarwerk ' + vj(), rows:[['Klant', 'Administrateur', 'Status', 'Controle ' + vj(), 'Jaarwerk ' + vj(), 'Fiscale positie ' + vj(), 'IB-aangifte ' + vj(), 'E-mailadres']].concat(jwLijst.map(function (c) { return [c.naam, initial(c.admin), c.status, st(c, 'c25'), st(c, 'jw25'), st(c, 'fp25'), st(c, 'ib25'), c.email || '']; })) }]);
     };
 
     // ---- Rechtsklikmenu
@@ -1327,7 +1328,7 @@ class Component extends DCLogic {
       jwExport: jwExport, jwTitel: 'Jaarwerk en IB ' + vj(), jwStat: jwStat, jwRows: jwRows, jwLeeg: jwRows.length === 0, jwCount: jwRows.length + ' klanten',
       jwWieKnoppen: [{ v:'alle', l:'Iedereen', init:'', heeftAv:false, av:'' }].concat(ADMINS.map(function (a) { return { v:a, l:a, init:initial(a), heeftAv:true, av:avS(a) }; })).map(function (x) { var n = jwBasis.filter(function (c) { return x.v === 'alle' || c.admin === x.v; }).filter(function (c) { return jwOpen(c) || ibOpen(c) || (c.c25 === false && !c.j25na); }).length; return Object.assign(x, { n:n, cls: jwWie === x.v ? 'wiek on' : 'wiek', pick:function () { self.setState({ jwWie:x.v }); } }); }),
       jwWie: jwWie, onJwWie: function (ev) { self.setState({ jwWie:ev.target.value }); },
-      jwKnoppen: [['ctrl','Controle open'],['jw','Jaarwerk open'],['ib','IB open'],['open','Alles wat open is'],['klaar','Klaar'],['alles','Alle klanten']].map(function (x) { return { l:x[0] === 'alles' || x[0] === 'open' || x[0] === 'klaar' ? x[1] : x[1], n: jwVan.filter(jwPas[x[0]]).length, cls: s.jwF === x[0] ? 'jwknop on' : 'jwknop', pick:function () { self.setState({ jwF:x[0] }); } }; }),
+      jwKnoppen: [['ctrl','Controle open'],['jw','Jaarwerk open'],['fp','Fiscale positie open'],['ib','IB open'],['open','Alles wat open is'],['klaar','Klaar'],['alles','Alle klanten']].map(function (x) { return { l:x[0] === 'alles' || x[0] === 'open' || x[0] === 'klaar' ? x[1] : x[1], n: jwVan.filter(jwPas[x[0]]).length, cls: s.jwF === x[0] ? 'jwknop on' : 'jwknop', pick:function () { self.setState({ jwF:x[0] }); } }; }),
       jwSegOpen: jwSeg('open'), jwSegKlaar: jwSeg('klaar'), jwSegAlles: jwSeg('alles'),
       jwOpen: function () { self.setState({ jwF:'open' }); }, jwKlaar: function () { self.setState({ jwF:'klaar' }); }, jwAlles: function () { self.setState({ jwF:'alles' }); },
       kmGedaanCls: s.klikMode === 'gedaan' ? 'seg on' : 'seg', kmWachtCls: s.klikMode === 'wacht' ? 'seg on blauw' : 'seg',
@@ -1439,7 +1440,7 @@ factLocked: !!FACT[s.form.pakket], factStyle: FACT[s.form.pakket] ? 'background:
         self.upd(mC.id, function (n) {
           n.status = 'Opgezegd'; n.einde = e;
           // Kiest men "niet meer", dan vervalt het nog openstaande jaarwerk of IB over het vorige jaar
-          if (jwTm < JAAR - 1) { if (!n.jw25) n.jw25 = null; if (!n.c25) n.c25 = null; }
+          if (jwTm < JAAR - 1) { if (!n.jw25) n.jw25 = null; if (!n.fp25) n.fp25 = null; if (!n.c25) n.c25 = null; }
           if (ibTm < JAAR - 1) { if (!n.ib25) n.ib25 = null; }
         }, (st.wijzig ? 'Afspraken na opzegging gewijzigd: ' : 'Opgezegd per ' + e.datum + ' (' + e.reden + '), ') + tmTxt);
         self.setState({ mutMode:'menu', mutMsg: st.wijzig ? 'Gewijzigd: ' + tmTxt + '.' : 'Vastgelegd. De klant staat nu op Opgezegd tot het resterende werk klaar is (' + tmTxt + ').' });

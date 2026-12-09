@@ -84,6 +84,13 @@ create table if not exists public.voortgang (
   gewijzigd_op timestamptz not null default now(),
   primary key (klant_id, jaar)
 );
+-- Fiscale positie vorig jaar afgevinkt (Jaarwerk-scherm). Bestaande regels: open waar jaarwerk loopt.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'voortgang' and column_name = 'fiscpos_vj') then
+    alter table public.voortgang add column fiscpos_vj boolean;
+    update public.voortgang set fiscpos_vj = jaarwerk_vj where jaarwerk_vj is not null;
+  end if;
+end $$;
 -- Wacht op klant: per periode, bijv. {"m10": true, "btw3": true}
 alter table public.voortgang add column if not exists wacht jsonb not null default '{}'::jsonb;
 -- BTW-aangifte per maand (alleen voor maandklanten), bijv. {"10": true, "11": true}

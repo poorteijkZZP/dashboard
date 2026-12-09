@@ -22,7 +22,7 @@
   var DIENST = ['dCtrl', 'dJw', 'dIb'];
   var BOOL = ['up', 'btwMaand', 'pers', 'best', 'km', 'uzgb', 'kmuzgb', 'motor', 'fiets', 'review'];
   // modelveld -> kolom in tabel "voortgang"
-  var VG = { cq1: 'controle_q1', cq2: 'controle_q2', cq3: 'controle_q3', c25: 'controle_vj', jw25: 'jaarwerk_vj', ib25: 'ib_vj', notities: 'notities' };
+  var VG = { cq1: 'controle_q1', cq2: 'controle_q2', cq3: 'controle_q3', c25: 'controle_vj', jw25: 'jaarwerk_vj', fp25: 'fiscpos_vj', ib25: 'ib_vj', notities: 'notities' };
 
   function toDb(f, v) {
     if (f === 'vanQ') return v === null || v === undefined || v === '' || isNaN(v) ? null : parseInt(v, 10) + 1;
@@ -104,6 +104,7 @@
     var jwMee = !stopt || jaar - 1 <= tmJaar(c, 'jw'), ibMee = !stopt || jaar - 1 <= tmJaar(c, 'ib');
     row.controle_vj = jwMee && c.dCtrl !== false ? false : null;
     row.jaarwerk_vj = jwMee && c.dJw !== false ? false : null;
+    row.fiscpos_vj = row.jaarwerk_vj;
     row.ib_vj = ibMee && c.dIb !== false ? false : null;
     return row;
   }
@@ -347,6 +348,7 @@
       var oud = c.vanY && parseInt(c.vanY, 10) < jaar;
       vg.controle_vj = oud && c.dCtrl !== false ? false : null;
       vg.jaarwerk_vj = oud && c.dJw !== false ? false : null;
+      vg.fiscpos_vj = vg.jaarwerk_vj;
       vg.ib_vj = oud && c.dIb !== false ? false : null;
       return sb.from('voortgang').insert(vg).then(must).then(function () { return log(id, text); }).then(function () { return id; });
     });
