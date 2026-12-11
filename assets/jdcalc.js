@@ -53,7 +53,14 @@
       za: 900, sa: 10, aow: 0.5, mkb: 0.127, fiets: 0.07, btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, voorlopig: true }
   };
 
-  function num(v) { if (v === null || v === undefined || v === '') return 0; var n = typeof v === 'number' ? v : parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+  function num(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    var t = String(v).replace(/[\s€]/g, '');
+    // Eén punt zonder komma en niet precies drie cijfers erachter (1728.48, 0.5) is een decimaalpunt; anders is de punt een duizendtalscheiding (1.728 of 1.728,48)
+    var n = /^-?\d+\.(\d{1,2}|\d{4,})$/.test(t) ? parseFloat(t) : parseFloat(t.replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? 0 : n;
+  }
   function leeg(v) { return v === null || v === undefined || String(v).trim() === ''; }
   function rdown(x) { return x < 0 ? Math.ceil(x) : Math.floor(x); }      // ROUNDDOWN(x,0)
   function rup(x) { return x < 0 ? Math.floor(x) : Math.ceil(x); }        // ROUNDUP(x,0)
