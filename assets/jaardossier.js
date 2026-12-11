@@ -64,6 +64,9 @@
     return '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
   }
   function aanv(t) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwTarief: 0.21 }, t); }
+  // Boekjaren in het jaardossier: vanaf 2026 (eerste jaar met gegevens in het dashboard) tot en met volgend jaar
+  var JD_EERSTE_JAAR = 2026;
+  function jdJaarLijst() { var l = []; for (var y = Math.min(JD_EERSTE_JAAR, JAAR - 1); y <= JAAR + 1; y++) if (y >= JD_EERSTE_JAAR) l.push(y); return l; }
   function buitenJaar(iso, jaar) { return !!iso && String(iso).slice(0, 4) !== String(jaar); }
   // Bedragen in invoervelden met duizendtallen tonen, behalve in het veld waar je op dat moment typt
   function geldTxt(raw) {
@@ -167,7 +170,7 @@
     var selC = s.sel ? (s.clients || []).filter(function (x) { return x.id === s.sel; })[0] : null;
     if (selC) {
       var kj = s.kjdJaar || (JAAR - 1), basis = basisVan(app, selC.id);
-      Object.assign(out, { kjdJaar: String(kj), kjdJaren: [JAAR - 3, JAAR - 2, JAAR - 1, JAAR, JAAR + 1].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }),
+      Object.assign(out, { kjdJaar: String(kj), kjdJaren: jdJaarLijst().map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }),
         kjdKies: function (ev) { app.setState({ kjdJaar: parseInt(ev.target.value, 10) }); },
         kjdPg: function () { JDUI.open(app, selC, kj, 'pg', true); },
         kjdSp: function () { JDUI.spOpen(app, selC, kj); }, kjdSpGeen: !spUrl(basis, kj),
@@ -182,7 +185,7 @@
     if (!s.jd) return out;
     var jd = s.jd, client = (s.clients || []).filter(function (x) { return x.id === jd.id; })[0] || {};
     out.jdNaam = jd.naam; out.jdJaar = String(jd.jaar);
-    out.jdJaren = [JAAR - 3, JAAR - 2, JAAR - 1, JAAR, JAAR + 1].map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; });
+    out.jdJaren = jdJaarLijst().map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; });
     out.jdKiesJaar = function (ev) { JDUI.open(app, client.id ? client : { id: jd.id, naam: jd.naam }, parseInt(ev.target.value, 10), jd.tab, jd.alleenPg); };
     out.jdSluit = function () { JDUI.sluit(app); };
     out.jdStop = function (ev) { ev.stopPropagation(); };
@@ -576,7 +579,7 @@
     out.fiscJaren = jaren.map(function (y) { return { l: String(y) + ((P[y] || {}).voorlopig ? ' voorlopig' : ''), cls: conc[y] ? 'fth r bewerkt' : 'fth r' }; });
     out.fiscVoorlopig = jaren.some(function (y) { return (P[y] || {}).voorlopig; });
     var pgJ = s.pgJaar || (JAAR - 1), pgLijst = [];
-    for (var y = JAAR - 2; y <= JAAR + 1; y++) pgLijst.push(y);
+    pgLijst = jdJaarLijst();
     out.pgJaren = pgLijst.map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }); out.pgJaar = String(pgJ);
     out.onPgJaar = function (ev) { app.setState({ pgJaar: parseInt(ev.target.value, 10), pgMsg: '' }); };
     out.pgExport = function () { xlsPgAlle(app, pgJ); };
