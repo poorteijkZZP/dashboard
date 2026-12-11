@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261211e">
-<script src="assets/thema.js?v=20261211e"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261211f">
+<script src="assets/thema.js?v=20261211f"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -345,6 +345,7 @@
                     <sc-if value="{{r.hasBijz}}" hint-placeholder-val="{{ false }}">
                       <span class="bijzico" title="{{r.bijzT}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--ic-a94f00)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{r.bijzT}}"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg></span>
                     </sc-if>
+                    <sc-if value="{{r.hasEigen}}" hint-placeholder-val="{{ false }}"><span class="bijzico eigen" title="{{r.eigenT}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--ic-3f6fb5, #3f6fb5)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{r.eigenT}}"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"></path><path d="M15 3v6h6"></path><path d="M7 13h8M7 17h5"></path></svg></span></sc-if>
                   </button>
                   <sc-for list="{{r.tags}}" as="tg" hint-placeholder-count="1"><span class="{{tg.cls}}">{{tg.l}}</span></sc-for>
                 </div>
@@ -1439,7 +1440,7 @@
       <sc-for list="{{jwRows}}" as="jr" hint-placeholder-count="5">
         <div class="jwrow">
           <span class="av" style="{{jr.avS}}">{{jr.init}}</span>
-          <span class="jwnaam"><button type="button" class="name" style="min-width: 0; text-align: left" onClick="{{jr.open}}">{{jr.naam}}</button><sc-if value="{{jr.hasStatus}}" hint-placeholder-val="{{ false }}"><span class="ntag z">{{jr.status}}</span></sc-if></span>
+          <span class="jwnaam"><button type="button" class="name" style="min-width: 0; text-align: left" onClick="{{jr.open}}">{{jr.naam}}</button><sc-if value="{{jr.hasBijz}}" hint-placeholder-val="{{ false }}"><span class="bijzico" title="{{jr.bijzT}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--ic-a94f00)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{jr.bijzT}}"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg></span></sc-if><sc-if value="{{jr.hasEigen}}" hint-placeholder-val="{{ false }}"><span class="bijzico eigen" title="{{jr.eigenT}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--ic-3f6fb5, #3f6fb5)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{jr.eigenT}}"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"></path><path d="M15 3v6h6"></path><path d="M7 13h8M7 17h5"></path></svg></span></sc-if><sc-if value="{{jr.hasStatus}}" hint-placeholder-val="{{ false }}"><span class="ntag z">{{jr.status}}</span></sc-if></span>
           <div class="jwtiles">
             <sc-for list="{{jr.tiles}}" as="tt" hint-placeholder-count="3"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for><button type="button" class="{{jr.fpMark.cls}}" onClick="{{jr.fisc}}" title="{{jr.fpMark.tit}}" aria-label="{{jr.fpMark.tit}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
             <sc-for list="{{jr.tileIb}}" as="tt" hint-placeholder-count="1"><button type="button" class="{{tt.cls}} jwt" title="{{tt.t}}" disabled="{{tt.na}}" onClick="{{tt.click}}" onContextMenu="{{tt.menu}}">{{tt.l}}</button></sc-for>
@@ -1648,11 +1649,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261211e"></script>
-<script src="assets/xlsx.js?v=20261211e"></script>
-<script src="assets/jdcalc.js?v=20261211e"></script>
-<script src="assets/store.js?v=20261211e"></script>
-<script src="assets/jaardossier.js?v=20261211e"></script>
-<script src="assets/app.js?v=20261211e"></script>
+<script src="assets/runtime.js?v=20261211f"></script>
+<script src="assets/xlsx.js?v=20261211f"></script>
+<script src="assets/jdcalc.js?v=20261211f"></script>
+<script src="assets/store.js?v=20261211f"></script>
+<script src="assets/jaardossier.js?v=20261211f"></script>
+<script src="assets/app.js?v=20261211f"></script>
 </body>
 </html>

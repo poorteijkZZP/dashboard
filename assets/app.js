@@ -17,6 +17,7 @@ function peil() {
   var n = (VANDAAG.getFullYear() - JAAR) * 12 + VANDAAG.getMonth();
   return Math.max(0, Math.min(12, n));
 }
+function notitieTekst(c) { return [c.bijz ? 'Bijzonderheden: ' + c.bijz : '', c.notities ? 'Teamnotitie: ' + c.notities : ''].filter(Boolean).join('\n\n'); }
 function peilLabel() { var p = peil(); return p ? 't/m ' + MONTHS[p - 1] : 'nog geen maand'; }
 function btwDeadline(q) { return new Date(JAAR + (q === 3 ? 1 : 0), (q * 3 + 3) % 12, q === 0 ? 30 : 31, 23, 59); }
 function kwartaalVoorbij(q) { return VANDAAG >= new Date(JAAR, q * 3 + 3, 1); }
@@ -736,7 +737,7 @@ class Component extends DCLogic {
         tags:tags, tmL:ti.lbl, tmB:ti.bdg, tmCls:ti.bcls, hasTmB: !!ti.bdg,
         cur: blok(c, WQ), prev: vorigeQ(c), hasPrev: WQ > 0,
         naam:c.naam, admin:c.admin, init:initial(c.admin), avS:avS(c.admin), bank:c.bank,
-        hasBijz: !!c.bijz, bijzT: c.bijz ? 'Bijzonderheden: ' + c.bijz : '', hasStatus: c.status !== 'Actief', status:c.status,
+        hasBijz: !!(c.bijz || c.notities), bijzT: notitieTekst(c), hasEigen: !!s.ownNotes[c.id], eigenT: 'Eigen notitie (alleen voor jou): ' + (s.ownNotes[c.id] || ''), hasStatus: c.status !== 'Actief', status:c.status,
         cls: (s.sel === c.id ? 'row sel' : 'row') + (self.__rond === c.id ? ' rondnet' : ''),
         isKw: c.freq === 'kwartaal',
         dots: c.months.map(function (d, i) {
@@ -1070,7 +1071,8 @@ class Component extends DCLogic {
     var jwRows = jwLijst.map(function (c) {
       return { naam:c.naam, init:initial(c.admin), avS:avS(c.admin), open:function () { self.setState({ page:'klanten', sel:c.id, tab:'over' }); self.loadLog(c.id); }, sp:function () { JDUI.spOpen(self, c, vj()); }, spGeen: !JDUI.spHeeft(self, c), spTitel: JDUI.spHeeft(self, c) ? 'Jaardossier ' + vj() + ' op SharePoint' : 'Nog geen SharePoint-adres: vul het in op het klantscherm, tabblad Jaardossier', fisc:function () { JDUI.open(self, c, vj(), 'fp'); }, fpMark: JDUI.fpMarker(self, c), prive:function () { JDUI.open(self, c, vj(), 'pg'); },
         tiles:[tegel(c, 'c25', 0, 'Controle V&W', 'Controle V&W ' + vj()), tegel(c, 'jw25', 0, 'Jaarwerk', 'Jaarwerk ' + vj()), tegel(c, 'fp25', 0, 'Fiscale positie', 'Fiscale positie ' + vj())], tileIb:[tegel(c, 'ib25', 0, 'IB', 'IB-aangifte ' + vj())],
-        status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '' };
+        status: c.status !== 'Actief' ? c.status : '', hasStatus: c.status !== 'Actief', notitie: c.notities || '',
+        hasBijz: !!(c.bijz || c.notities), bijzT: notitieTekst(c), hasEigen: !!s.ownNotes[c.id], eigenT: 'Eigen notitie (alleen voor jou): ' + (s.ownNotes[c.id] || '') };
     });
     var jwSeg = function (id) { return s.jwF === id ? 'seg on' : 'seg'; };
     var jwExport = function () {
