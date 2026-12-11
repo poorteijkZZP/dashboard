@@ -70,14 +70,14 @@
     if (raw === undefined || raw === null || String(raw).trim() === '') return '';
     if (/[^0-9.,\-\s]/.test(String(raw))) return String(raw);
     var n = C.num(raw); if (isNaN(n)) return String(raw);
-    return n.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+    return Math.round(n).toLocaleString('nl-NL', { maximumFractionDigits: 0 });
   }
   function toon(app, key, raw) { return app.__fk === key ? (raw === undefined || raw === null ? '' : raw) : geldTxt(raw); }
   function volgFocus(app) {
     window.__jdApp = app;
     if (window.__jdFocus) return;
     window.__jdFocus = true;
-    document.addEventListener('focusin', function (e) { var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-k') : null; var a = window.__jdApp; if (a && a.__fk !== k) { a.__fk = k; if (k) a.forceUpdate(); } });
+    document.addEventListener('focusin', function (e) { var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-k') : null; var a = window.__jdApp; if (k && /^[0-9.\-]+$/.test(e.target.value) && e.target.value.indexOf('.') >= 0) { var el = e.target, alles = el.value.length > 0 && el.selectionStart === 0 && el.selectionEnd === el.value.length; el.value = el.value.replace(/\./g, ''); if (alles) el.select(); } if (a && a.__fk !== k) { a.__fk = k; if (k) a.forceUpdate(); } });
     document.addEventListener('focusout', function (e) { var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-k') : null; var a = window.__jdApp; if (a && k && a.__fk === k) { a.__fk = null; a.forceUpdate(); } });
   }
   function pct(f) { return (Math.round(f * 10000) / 100).toLocaleString('nl-NL') + '%'; }
