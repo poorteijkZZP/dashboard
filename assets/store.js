@@ -165,6 +165,23 @@
     if (!LIVE) { var d = demoGet('pz-jd', {}), o = {}; Object.keys(d).forEach(function (k) { var x = d[k]; if (x.jaar === jaar) o[x.klant_id] = x; }); return Promise.resolve(o); }
     return sb.from('jaardossier').select('klant_id, fp, inv, des, pdf').eq('jaar', jaar).range(0, 9999).then(function (r) { var o = {}; (must(r) || []).forEach(function (x) { o[x.klant_id] = x; }); return o; });
   };
+  // Vervoermiddelen van alle klanten plus motor en autokosten uit de jaardossiers van een jaar (voor het overzicht privégebruik)
+  S.loadPgAlle = function (jaar) {
+    if (!LIVE) {
+      var v = demoGet('pz-jdv', {}), d = demoGet('pz-jd', {}), jd = {};
+      Object.keys(d).forEach(function (k) { if (d[k].jaar === jaar) jd[d[k].klant_id] = d[k]; });
+      return Promise.resolve({ vervoer: v, jd: jd });
+    }
+    return Promise.all([
+      sb.from('klant_vervoer').select('klant_id, autos, fietsen').range(0, 9999).then(must),
+      sb.from('jaardossier').select('klant_id, fp, motor').eq('jaar', jaar).range(0, 9999).then(must)
+    ]).then(function (r) {
+      var v = {}, jd = {};
+      (r[0] || []).forEach(function (x) { v[x.klant_id] = x; });
+      (r[1] || []).forEach(function (x) { jd[x.klant_id] = x; });
+      return { vervoer: v, jd: jd };
+    });
+  };
   S.jdLog = function (id, text) { if (LIVE) return log(id, text); return Promise.resolve(); };
 
   if (!LIVE) return;

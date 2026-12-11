@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261211a">
-<script src="assets/thema.js?v=20261211a"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261211b">
+<script src="assets/thema.js?v=20261211b"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -960,6 +960,18 @@
               <span style="font-size: 12px; color: var(--tx-8e8e8e)">Percentages vul je in als procent (28 = 28%). Bedragen in hele euro's. Startwaarden 2025: Belastingdienst, Fiscale informatie 2025 en Bijstellingsregeling directe belastingen 2025. Startwaarden 2026: jullie Excel Fiscale positie, gecontroleerd bij de Belastingdienst.</span>
             </sc-if>
           </section>
+          <section class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 20px; font-weight: 800">Overzicht privégebruik alle klanten</span>
+              <span style="font-size: 13px; color: var(--tx-5e5e5e)">Eén Excel met per klant de auto's, fietsen en motor die in het gekozen jaar in gebruik zijn: kenteken, waarde, ingebruikname, km-registratie of verklaring, bijtelling IB en btw privégebruik, met het totaal per klant.</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+              <label class="filterbox">Jaar
+                <select aria-label="Boekjaar overzicht privégebruik" value="{{pgJaar}}" onChange="{{onPgJaar}}"><sc-for list="{{pgJaren}}" as="pj" hint-placeholder-count="3"><option value="{{pj.v}}">{{pj.l}}</option></sc-for></select></label>
+              <button type="button" class="btn dark" disabled="{{pgBezig}}" onClick="{{pgExport}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>{{pgKnop}}</button>
+              <sc-if value="{{heeftPgMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--tx-5e5e5e)">{{pgMsg}}</span></sc-if>
+            </div>
+          </section>
         </sc-if>
 
         <sc-if value="{{showJaar}}" hint-placeholder-val="{{ false }}">
@@ -1636,11 +1648,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261211a"></script>
-<script src="assets/xlsx.js?v=20261211a"></script>
-<script src="assets/jdcalc.js?v=20261211a"></script>
-<script src="assets/store.js?v=20261211a"></script>
-<script src="assets/jaardossier.js?v=20261211a"></script>
-<script src="assets/app.js?v=20261211a"></script>
+<script src="assets/runtime.js?v=20261211b"></script>
+<script src="assets/xlsx.js?v=20261211b"></script>
+<script src="assets/jdcalc.js?v=20261211b"></script>
+<script src="assets/store.js?v=20261211b"></script>
+<script src="assets/jaardossier.js?v=20261211b"></script>
+<script src="assets/app.js?v=20261211b"></script>
 </body>
 </html>

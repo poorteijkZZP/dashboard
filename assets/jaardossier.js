@@ -521,6 +521,51 @@
     STORE.jdLog(jd.id, 'Jaardossier ' + jd.jaar + ': Excel privégebruik gemaakt');
   }
 
+  // ---------------------------------------------------------------- Beheer: overzicht privégebruik alle klanten
+  function xlsPgAlle(app, jaar) {
+    var P = app.state.jdP || C.STANDAARD, tar = C.tarieven(P, jaar);
+    if (!tar) { app.setState({ pgMsg: 'Geen fiscale parameters voor ' + jaar + '.' }); return; }
+    var T = tar.t, A = aanv(T), dNl = function (iso) { return iso ? String(iso).split('-').reverse().join('-') : ''; };
+    app.setState({ pgBezig: true, pgMsg: '' });
+    STORE.loadPgAlle(jaar).then(function (d) {
+      var klanten = (app.state.clients || []).slice().sort(function (a, b) { return String(a.naam).localeCompare(String(b.naam), 'nl'); });
+      var det = [['Klant', 'Administrateur', 'Soort', 'Kenteken / omschrijving', 'Brandstof', 'Cataloguswaarde / prijs', 'Btw-aftrek bij aanschaf', 'Ingebruikname', 'Einddatum',
+        'Vrijgestelde omzet', 'Bijtelling', 'Km-registratie of verklaring', 'Bewijs', 'Dagen in ' + jaar, 'Btw-forfait', 'Bijtelling IB', 'Btw privégebruik']];
+      var tot = [['Klant', 'Administrateur', 'Status', "Auto's", 'Fietsen', 'Motor', 'Bijtelling IB', 'Btw privégebruik', 'Totaal']];
+      var som = { ib: 0, btw: 0 }, n = 0;
+      klanten.forEach(function (c) {
+        var v = d.vervoer[c.id] || {}, j = d.jd[c.id] || {}, fp = j.fp || {}, m = j.motor || {};
+        var R = C.privegebruik({ autos: v.autos || [], fietsen: v.fietsen || [] }, m, jaar, T, fp.autokosten || {});
+        var na = 0, nf = 0, metMotor = R.motor.km > 0;
+        (v.autos || []).forEach(function (x, i) {
+          var r = R.autos[i]; if (!r.actief) return; na++;
+          var pctTxt = r.split ? C.num(x.evPct) + '% tot ' + C.num(x.evDrempel).toLocaleString('nl-NL') + ', daarboven ' + C.num(x.bijtel) + '%' : (x.bijtel === '' || x.bijtel === undefined ? '' : C.num(x.bijtel) + '%');
+          det.push([c.naam, c.admin || '', 'Auto', x.kenteken || '', x.brandstof || '', C.num(x.cat), x.btwAftrek || '', dNl(x.van), dNl(x.tot), C.num(x.vrij) / 100, pctTxt,
+            x.kmReg === 'Ja' ? 'Ja' : 'Nee', x.kmReg === 'Ja' ? (x.bewijs === 'Verklaring' ? 'Verklaring' : 'Km-registratie') : '', r.dagen, x.kmReg === 'Ja' || r.forfait === null ? '' : r.forfait, r.ib, r.btw]);
+        });
+        (v.fietsen || []).forEach(function (x, i) {
+          var r = R.fietsen[i]; if (!r.actief) return; nf++;
+          det.push([c.naam, c.admin || '', 'Fiets', x.model || '', '', C.num(x.prijs), '', dNl(x.van), dNl(x.tot), '', (T.fiets * 100).toLocaleString('nl-NL') + '%', '', '', r.dagen, '', r.ib, 0]);
+        });
+        if (metMotor) det.push([c.naam, c.admin || '', 'Motor', 'Motor (werkelijke kosten)', '', '', '', '', '', '', '', '', '', '', '', R.motor.ib, R.motor.btw]);
+        if (!na && !nf && !metMotor) return;
+        n++; som.ib += R.ib; som.btw += R.btw;
+        tot.push([c.naam, c.admin || '', c.status || '', na, nf, metMotor ? 'Ja' : '', R.ib, R.btw, R.ib + R.btw]);
+      });
+      tot.push(['Totaal ' + n + ' klanten', '', '', '', '', '', som.ib, som.btw, som.ib + som.btw]);
+      var info = [['Overzicht privégebruik ' + jaar, ''], ['Fiscale parameters', tar.jaar + (tar.eigen ? '' : ' (laatste bekende jaar)') + (T.voorlopig ? ', voorlopig' : '')],
+        ['Btw-forfait auto', A.btwAuto], ['Btw-forfait na ' + A.btwAutoJaren + ' jaar of zonder btw-aftrek', A.btwAutoLaag], ['Bijtelling fiets', T.fiets],
+        ['Gemaakt', new Date().toLocaleDateString('nl-NL') + ' door ' + wie(app)], [],
+        ['Alleen voertuigen die in ' + jaar + ' in gebruik zijn. Is bij een auto de bijtelling beperkt tot de autokosten in het jaardossier, dan staat hier het beperkte bedrag.']];
+      download(maakXlsx([
+        { name: 'Totaal per klant', rows: tot, fmt: { 6: 'geld', 7: 'geld', 8: 'geld' }, vet: function (r) { return String(r[0]).indexOf('Totaal ') === 0; } },
+        { name: 'Per voertuig', rows: det, fmt: { 5: 'geld', 9: 'pct', 14: 'pct', 15: 'geld', 16: 'geld' } },
+        { name: 'Uitgangspunten', rows: info, fmt: { 1: 'pct' } }
+      ]), 'Overzicht privégebruik ' + jaar + ' alle klanten.xlsx');
+      app.setState({ pgBezig: false, pgMsg: n + ' klanten met privégebruik in ' + jaar + '.' });
+    }).catch(function (e) { app.setState({ pgBezig: false, pgMsg: 'Overzicht maken mislukt: ' + e.message }); });
+  }
+
   // ---------------------------------------------------------------- Beheer: fiscale parameters
   function beheerVals(app, s) {
     var P = s.jdP || {}, conc = s.jdPConcept || {};
@@ -530,6 +575,12 @@
     var stdVoor = function (y) { return Object.assign({ btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, fiets: 0.07 }, P[y] || {}); };
     out.fiscJaren = jaren.map(function (y) { return { l: String(y) + ((P[y] || {}).voorlopig ? ' voorlopig' : ''), cls: conc[y] ? 'fth r bewerkt' : 'fth r' }; });
     out.fiscVoorlopig = jaren.some(function (y) { return (P[y] || {}).voorlopig; });
+    var pgJ = s.pgJaar || (JAAR - 1), pgLijst = [];
+    for (var y = JAAR - 2; y <= JAAR + 1; y++) pgLijst.push(y);
+    out.pgJaren = pgLijst.map(function (y) { return { v: String(y), l: 'Boekjaar ' + y }; }); out.pgJaar = String(pgJ);
+    out.onPgJaar = function (ev) { app.setState({ pgJaar: parseInt(ev.target.value, 10), pgMsg: '' }); };
+    out.pgExport = function () { xlsPgAlle(app, pgJ); };
+    out.pgBezig = !!s.pgBezig; out.pgKnop = s.pgBezig ? 'Bezig…' : 'Exporteer naar Excel'; out.heeftPgMsg = !!s.pgMsg; out.pgMsg = s.pgMsg || '';
     out.fiscGrid = 'grid-template-columns: minmax(240px, 1fr) 24px repeat(' + jaren.length + ', 130px)';
     var groep = '';
     out.fiscRijen = C.PARAMS.map(function (p) {
