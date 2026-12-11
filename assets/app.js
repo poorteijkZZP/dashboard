@@ -651,7 +651,7 @@ class Component extends DCLogic {
     var kwS = kwSoorten(all.filter(inScope), winQ());
     var kRing = function (x, l) { var p = x[1] ? Math.round(x[0] / x[1] * 100) : 0; return { hasRing:true, ringStijl: ringStijl(p, p >= 90 ? 'var(--bg-4f8a3c)' : 'var(--bg-ff8000)'), ringPct: x[1] ? p + '%' : '–', ringL:l, ringT: x[0] + ' van ' + x[1] + ' gedaan' }; };
     var kLop = all.filter(function (c) { return inScope(c) && lopend(c); });
-    var kRingen = { achter: kRing([kLop.filter(function (c) { return !isAchter(c); }).length, kLop.length], peilLabel()), ctrl: kRing(kwS.ctrl, 'gedaan'), btw: kRing(kwS.btw, 'Q' + (winQ() + 1)) };
+    var kRingen = { achter: kRing([kLop.filter(function (c) { return !isAchter(c); }).length, kLop.length], peil() ? peilLabel() : ''), ctrl: kRing(kwS.ctrl, 'gedaan'), btw: kRing(kwS.btw, 'Q' + (winQ() + 1)) };
     var kpis = vis.map(function (f) {
       var nOp = f.id === 'alles' ? all.filter(function (c) { return inScope(c) && c.status === 'Opgezegd'; }).length : 0;
       return Object.assign({ hasRing:false, ringStijl:'', ringPct:'', ringL:'', ringT:'' }, kRingen[f.id] || {}, { label:f.kpi, sub: nOp ? 'waarvan ' + nOp + ' opgezegd' : f.sub, value: all.filter(function (c) { return inScope(c) && f.f(c); }).length, cls: cur.id === f.id ? 'kpi on' : 'kpi', pick:function () { self.setState({ filter:f.id }); } });

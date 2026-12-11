@@ -590,7 +590,7 @@ aside.schuif{position:fixed!important;top:0;right:0;bottom:0;width:min(580px,94v
 .ring::before{content:'';position:absolute;inset:var(--d);border-radius:50%;background:var(--bg-ffffff)}
 .ring b,.ring i{position:relative;line-height:1.1}
 .ring b{font-size:14px;font-weight:800;color:var(--tx-2b2b2b)}
-.ring i{font-style:normal;font-size:11px;font-weight:600;color:var(--tx-5e5e5e)}
+.ring i{font-style:normal;font-size:11px;font-weight:600;color:var(--tx-5e5e5e);text-align:center;max-width:calc(100% - 2 * var(--d) - 4px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ring.groot{--d:12px;width:112px;height:112px}.ring.groot b{font-size:22px}
 .ringblok{padding:18px 20px;margin:16px 0}
 .rbkop{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap}.rbkop .t{font-size:15px;font-weight:800}.rbkop .s{font-size:12px;color:var(--tx-5e5e5e)}
