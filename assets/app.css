@@ -630,7 +630,6 @@ button.rbitem.geen{cursor:default}button.rbitem.geen:hover{border-color:transpar
 .ring.klein{--d:5px;width:42px;height:42px}.ring.klein b{font-size:11px}
 .cell.tring{flex-direction:row!important;align-items:center;gap:8px}
 .trtxt{font-size:12px;color:var(--tx-5e5e5e);white-space:nowrap}.trget{font-size:18px;font-weight:800}
-.teamgrid{grid-template-columns:150px 90px repeat(7,minmax(120px,1fr)) 110px!important;min-width:1260px!important}
 /* Vandaag: tegels bovenaan zijn knoppen die naar het overzicht springen */
 button.tdt{font-family:inherit;text-align:left;cursor:pointer;color:inherit}
 button.tdt:hover{border-color:var(--ln-8e8e8e)}
@@ -673,7 +672,6 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .snel.on::before,.kleurchip.on::before,.wiek.on::before{content:'✓';font-weight:900;margin-right:2px}
 .kleurchip.on,.wiek.on[style*="background"]{box-shadow:none;outline:2.5px solid var(--tx-2b2b2b);outline-offset:2px}
 /* Teamtabel */
-.teamgrid{grid-template-columns:150px 120px 130px repeat(6,minmax(128px,1fr)) 120px!important;min-width:1340px!important}
 .teamrow.totaal .cell{border-top:2px solid var(--ln-d0ccc6);background:var(--bg-f7f5f2);font-weight:800}
 .teamrow.totaal .av{background:var(--bg-2b2b2b)!important;color:var(--tx-ffffff)!important}
 /* Vandaag: tegels iets smaller */
