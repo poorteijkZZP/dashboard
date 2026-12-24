@@ -163,7 +163,7 @@
   // Korte stand van alle jaardossiers van een jaar (voor de markering in Jaarwerk)
   S.loadJdStatus = function (jaar) {
     if (!LIVE) { var d = demoGet('pz-jd', {}), o = {}; Object.keys(d).forEach(function (k) { var x = d[k]; if (x.jaar === jaar) o[x.klant_id] = x; }); return Promise.resolve(o); }
-    return sb.from('jaardossier').select('klant_id, fp, inv, des, pdf').eq('jaar', jaar).range(0, 9999).then(function (r) { var o = {}; (must(r) || []).forEach(function (x) { o[x.klant_id] = x; }); return o; });
+    return sb.from('jaardossier').select('*').eq('jaar', jaar).range(0, 9999).then(function (r) { var o = {}; (must(r) || []).forEach(function (x) { o[x.klant_id] = x; }); return o; });
   };
   // Vervoermiddelen van alle klanten plus motor en autokosten uit de jaardossiers van een jaar (voor het overzicht privégebruik)
   S.loadPgAlle = function (jaar) {
@@ -173,14 +173,20 @@
       return Promise.resolve({ vervoer: v, jd: jd });
     }
     return Promise.all([
-      sb.from('klant_vervoer').select('klant_id, autos, fietsen').range(0, 9999).then(must),
-      sb.from('jaardossier').select('klant_id, fp, motor').eq('jaar', jaar).range(0, 9999).then(must)
+      sb.from('klant_vervoer').select('*').range(0, 9999).then(must),
+      sb.from('jaardossier').select('*').eq('jaar', jaar).range(0, 9999).then(must)
     ]).then(function (r) {
       var v = {}, jd = {};
       (r[0] || []).forEach(function (x) { v[x.klant_id] = x; });
       (r[1] || []).forEach(function (x) { jd[x.klant_id] = x; });
       return { vervoer: v, jd: jd };
     });
+  };
+  // Fiscaal signaal als afgehandeld markeren (of weer openzetten); eerst opnieuw lezen zodat collega's elkaar niet overschrijven
+  S.saveSignaal = function (id, key, waarde) {
+    var zet = function (o) { o = Object.assign({}, o || {}); if (waarde) o[key] = waarde; else delete o[key]; return o; };
+    if (!LIVE) return S.saveVervoer(id, { signalen: zet((demoGet('pz-jdv', {})[id] || {}).signalen) });
+    return sb.from('klant_vervoer').select('*').eq('klant_id', id).maybeSingle().then(must).then(function (r) { return S.saveVervoer(id, { signalen: zet((r || {}).signalen) }); });
   };
   S.jdLog = function (id, text) { if (LIVE) return log(id, text); return Promise.resolve(); };
 

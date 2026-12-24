@@ -307,6 +307,25 @@ create policy "parameters beheren" on public.fiscale_parameters for all to authe
 revoke all on public.jaardossier, public.klant_vervoer, public.fiscale_parameters from anon;
 
 -- ---------------------------------------------------------------
+-- Jaardossier vastzetten en fiscale signalen (24 december 2026)
+-- ---------------------------------------------------------------
+-- vast: momentopname (wie, wanneer, fiscale parameters, auto's en fietsen) bij het afvinken van de fiscale positie
+alter table public.jaardossier add column if not exists vast jsonb;
+-- signalen: door wie en wanneer een fiscaal signaal is afgehandeld
+alter table public.klant_vervoer add column if not exists signalen jsonb not null default '{}'::jsonb;
+-- Een vastgezet dossier is alleen te wijzigen na heropenen
+create or replace function public.jaardossier_bewaak() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if old.vast is not null and new.vast is not null
+     and (new.vast, new.fp, new.inv, new.des, new.motor) is distinct from (old.vast, old.fp, old.inv, old.des, old.motor) then
+    raise exception 'Dit jaardossier is vastgezet. Heropen het eerst om iets te wijzigen.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists jaardossier_bewaken on public.jaardossier;
+create trigger jaardossier_bewaken before update on public.jaardossier for each row execute function public.jaardossier_bewaak();
+
+-- ---------------------------------------------------------------
 -- Gebruikers koppelen (na het uitnodigen via Authentication > Users)
 -- Vervang de e-mailadressen en voer per persoon uit:
 --

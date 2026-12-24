@@ -1,5 +1,7 @@
-# Netlify-instellingen voor het klantdashboard (statische site, geen build nodig)
+# Netlify-instellingen voor het klantdashboard (statische site)
+# De rekentest draait vóór elke publicatie: klopt een berekening niet, dan blijft de vorige versie online
 [build]
+  command = "node --test tests/reken.test.js"
   publish = "."
 
 [[headers]]
