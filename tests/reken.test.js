@@ -76,3 +76,13 @@ test('vanaf 2028 geen verlaagd percentage meer, ook zonder eigen parameters voor
   eq(reken({ brandstof: 'Elektrisch', cat: '68290', van: '2025-09-01', det: '2022-09-07', evPct: '16', evDrempel: '35000' }, 2028).ib, 15023);
   eq(J.tarieven(J.STANDAARD, 2031).t.ytJaren, 20);
 });
+test('btw-keuze loopt door naar volgende jaren, het bedrag niet', () => {
+  const k = (x, jaar, fp, vorig) => { const reg = { autos: [auto(Object.assign({ kmReg: 'Ja', bewijs: 'KM' }, x))] }; return J.privegebruik(reg, {}, jaar, T(jaar), {}, J.btwKeuzes(reg, jaar, fp, vorig)).autos[0]; };
+  eq(k({}, 2026).btwOpen, true);
+  const geen = { btwK: { 2026: 'geen' } };
+  eq(k(geen, 2025).btwOpen, true); eq(k(geen, 2026).btwOpen, false); eq(k(geen, 2027).btwOpen, false); eq(k(geen, 2028).btwOpen, false);
+  eq(k({ btwK: { 2026: 'geen', 2027: 'forfait' } }, 2028).btw, 1080);
+  const bedrag = { btwK: { 2026: 'bedrag' } }, fp = { btwKeuze: { 'AA-00-AA': { b: '325' } } };
+  eq(k(bedrag, 2026, fp).btw, 325); eq(k(bedrag, 2027, {}, fp).btw, 0); eq(k(bedrag, 2027, {}, fp).btwOpen, true);
+  eq(k({}, 2027, {}, { btwKeuze: { 'AA-00-AA': { k: 'geen' } } }).btwOpen, false); // eerdere opslagplaats
+});

@@ -200,6 +200,20 @@
   function dagIso(d) { return new Date(d * 864e5).toISOString().slice(0, 10); }
 
   // Btw bij km-registratie of verklaring: { k: 'geen' | 'bedrag' | 'forfait', b: bedrag }. Leeg = nog niet beoordeeld.
+  // De keuze staat per auto en jaar (x.btwK = { 2026: 'geen' }) en loopt door naar volgende jaren tot er een nieuwe keuze is.
+  // Het bedrag geldt altijd voor één jaar en staat in het jaardossier. fp.btwKeuze[..].k is de eerdere opslagplaats van de keuze.
+  function btwKeuzes(reg, jaar, fp, fpVorig) {
+    var uit = {}, eigen = (fp || {}).btwKeuze || {}, vorig = (fpVorig || {}).btwKeuze || {};
+    ((reg || {}).autos || []).forEach(function (x, i) {
+      var key = sleutelAuto(x, i), m = x.btwK || {}, e = eigen[key] || {}, v = vorig[key] || {}, k = '', van = null;
+      var eerder = Object.keys(m).map(Number).filter(function (y) { return y < jaar && m[y]; }).sort(function (a, b) { return b - a; })[0];
+      if (m[jaar]) k = m[jaar]; else if (e.k) k = e.k;
+      else if (eerder !== jaar - 1 && v.k) { k = v.k; van = jaar - 1; }
+      else if (eerder) { k = m[eerder]; van = eerder; }
+      uit[key] = { k: k, b: e.b, van: van, bVorig: v.b };
+    });
+    return uit;
+  }
   // kosten: autokosten ten laste van de winst in dit jaar (optioneel); de bijtelling IB is niet hoger dan die kosten
   function auto(x, jaar, T, kosten, keuze) {
     T = aanvullen(T || {});
@@ -222,7 +236,7 @@
     var heeftKosten = kosten !== undefined && kosten !== null && String(kosten).trim() !== '';
     var o = { forfait: forfait, actief: actief, dagen: dagen, ibVoorMax: ib, beperkt: heeftKosten && ib > num(kosten), ib: heeftKosten ? Math.min(ib, Math.max(0, rdown(num(kosten)))) : ib,
       geenPct: actief && bijtel && leeg(x.bijtel), elektrisch: x.brandstof === 'Elektrisch', split: split,
-      btw: btw, btwOpen: actief && km && !kz, dagenNa: dagenNa, evAfwijking: actief && bijtel && (ev.dag === null || ev.dag > P.a) ? evAfwijking(x) : null, evOnbekend: actief && ev.onbekend, evDag: ev.dag, evGeschat: !!ev.geschat };
+      btw: btw, btwKeuze: kz, btwOpen: actief && km && (!kz || (kz === 'bedrag' && leeg(keuze.b))), dagenNa: dagenNa, evAfwijking: actief && bijtel && (ev.dag === null || ev.dag > P.a) ? evAfwijking(x) : null, evOnbekend: actief && ev.onbekend, evDag: ev.dag, evGeschat: !!ev.geschat };
     return o;
   }
 
@@ -269,14 +283,14 @@
   function evNaTekst(x, T) { return num(T.evPct) * 100 >= num(x.bijtel) ? num(x.bijtel) + '% over de hele cataloguswaarde' : (Math.round(T.evPct * 1000) / 10).toLocaleString('nl-NL') + '% tot € ' + num(T.evMax).toLocaleString('nl-NL') + ' en ' + num(x.bijtel) + '% daarboven'; }
 
   // Fiscale signalen bij de auto's van een klant in een jaar
-  function signalen(reg, jaar, T, fp) {
-    var uit = [], P = periode(jaar); fp = fp || {};
+  function signalen(reg, jaar, T, fp, fpVorig) {
+    var uit = [], P = periode(jaar), BK = btwKeuzes(reg, jaar, fp, fpVorig);
     var nl = function (d) { return dagIso(d).split('-').reverse().join('-'); };
     ((reg || {}).autos || []).forEach(function (x, i) {
-      var key = sleutelAuto(x, i), r = auto(x, jaar, T, null, (fp.btwKeuze || {})[key]), naam = x.kenteken || 'Auto ' + (i + 1);
+      var key = sleutelAuto(x, i), r = auto(x, jaar, T, null, BK[key]), naam = x.kenteken || 'Auto ' + (i + 1);
       if (!r.actief) return;
       var zet = function (soort, t) { uit.push({ k: jaar + ':' + soort + ':' + key, soort: soort, auto: naam, t: t }); };
-      if (r.btwOpen) zet('btw', 'Beoordeel het privégebruik voor de btw. ' + (x.bewijs === 'Verklaring' ? 'De verklaring' : 'De km-registratie') + ' geldt voor de bijtelling, niet automatisch voor de btw.');
+      if (r.btwOpen) zet('btw', r.btwKeuze === 'bedrag' ? 'Vul de btw-correctie voor ' + jaar + ' in.' : 'Beoordeel het privégebruik voor de btw. ' + (x.bewijs === 'Verklaring' ? 'De verklaring' : 'De km-registratie') + ' geldt voor de bijtelling, niet automatisch voor de btw.');
       if (x.kmReg === 'Ja') return;
       if (x.btwAftrek === 'Ja' && Number(String(x.van).slice(0, 4)) + num(T.btwAutoJaren) + 1 === jaar) zet('forfait', 'Btw-forfait is in ' + jaar + ' voor het eerst ' + (T.btwAutoLaag * 100).toLocaleString('nl-NL') + '% in plaats van ' + (T.btwAuto * 100).toLocaleString('nl-NL') + '%.');
       if (r.evDag !== null && r.evDag > P.a && r.evDag <= P.b) zet('ev', 'De 60 maanden met ' + num(x.evPct) + '% lopen af. Vanaf ' + nl(r.evDag) + ' rekent het dashboard met ' + evNaTekst(x, T) + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: controleer de datum eerste toelating.' : ''));
@@ -297,7 +311,7 @@
     return uit;
   }
 
-  var JDCALC = { signalen: signalen, evTekst: evTekst, evNaTekst: evNaTekst, jaarStd: jaarStd, metJaar: metJaar, PARAMS: PARAMS, STANDAARD: STANDAARD, tarieven: tarieven, investeringen: investeringen, desinvesteringen: desinvesteringen,
+  var JDCALC = { btwKeuzes: btwKeuzes, signalen: signalen, evTekst: evTekst, evNaTekst: evNaTekst, jaarStd: jaarStd, metJaar: metJaar, PARAMS: PARAMS, STANDAARD: STANDAARD, tarieven: tarieven, investeringen: investeringen, desinvesteringen: desinvesteringen,
     fiscalePositie: fiscalePositie, auto: auto, sleutelAuto: sleutelAuto, motor: motor, fiets: fiets, privegebruik: privegebruik, num: num };
   if (typeof module !== 'undefined' && module.exports) module.exports = JDCALC; else root.JDCALC = JDCALC;
 })(this);

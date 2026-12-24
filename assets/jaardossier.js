@@ -185,7 +185,7 @@
       if (d) klanten.forEach(function (c) {
         var b = bronVan(d, c.id, tar); if (!b.T) return;
         var ok = (d.vervoer[c.id] || {}).signalen || {};
-        C.signalen({ autos: b.autos }, jaar, C.metJaar(b.T, jaar), b.fp).forEach(function (g) {
+        C.signalen({ autos: b.autos }, jaar, C.metJaar(b.T, jaar), b.fp, ((((s.sigD || {})[jaar - 1] || {}).jd || {})[c.id] || {}).fp).forEach(function (g) {
           var af = ok[g.k]; if (af && !s.sigAlles) return;
           if (!af) { n++; if (jaar === JAAR - 1) out.perKlant[c.id] = (out.perKlant[c.id] || 0) + 1; }
           lijst.push({ soort: g.soort, klant: c.naam, auto: g.auto, t: g.t, af: !!af, cls: af ? 'sigrij af' : 'sigrij', afTxt: af ? 'Afgehandeld door ' + af.wie : '', knop: af ? 'Weer openzetten' : 'Afgehandeld',
@@ -388,7 +388,7 @@
 
   // ---- Privégebruik
   function pgVals(app, jd, T, client) {
-    var out = {}, AK = (jd.nu.fp && jd.nu.fp.autokosten) || {}, BK = (jd.nu.fp && jd.nu.fp.btwKeuze) || {}, R = C.privegebruik(jd.vervoer, jd.nu.motor, jd.jaar, T || { fiets: 0 }, AK, BK);
+    var out = {}, AK = (jd.nu.fp && jd.nu.fp.autokosten) || {}, BK = C.btwKeuzes(jd.vervoer, jd.jaar, jd.nu.fp, jd.vorig && jd.vorig.fp), R = C.privegebruik(jd.vervoer, jd.nu.motor, jd.jaar, T || { fiets: 0 }, AK, BK);
     out.jdPgIb = eur(R.ib); out.jdPgBtw = eur(R.btw);
     out.jdPgCat = [
       { l: 'Auto', n: R.autoActief + (R.autoActief === 1 ? ' auto' : " auto's") + ' in gebruik', ib: eur(R.autoIb), btw: eur(R.autoBtw), heeftBtw: true },
@@ -405,16 +405,25 @@
       if (r.dagenNa) waarsch.push('Einde van de 60 maanden: over ' + r.dagenNa + ' dagen gerekend met ' + C.evNaTekst(x, T) + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: vul de datum eerste toelating in als die eerder is.' : ''));
       if (r.evAfwijking) waarsch.push('Controleer het verlaagde percentage. ' + C.evTekst(x, r.evAfwijking));
       if (r.evOnbekend) waarsch.push('Vul de datum eerste toelating in: daarmee bepaalt het dashboard wanneer de 60 maanden met het verlaagde percentage aflopen.');
-      if (r.btwOpen) waarsch.push('Btw nog beoordelen: kies hierboven of er privégebruik is. Woon-werkverkeer telt voor de btw als privé. Tot die tijd staat de btw-correctie op € 0.');
+      if (r.btwOpen && r.btwKeuze === 'bedrag') waarsch.push('Vul de btw-correctie voor ' + jd.jaar + ' in' + (BK[key].bVorig ? ' (' + (jd.jaar - 1) + ': ' + eur(C.num(BK[key].bVorig)) + ')' : '') + '. De keuze loopt door, het bedrag verschilt per jaar.');
+      else if (r.btwOpen) waarsch.push('Btw nog beoordelen: kies hierboven of er privégebruik is. Woon-werkverkeer telt voor de btw als privé. Tot die tijd staat de btw-correctie op € 0.');
       var bk = BK[key] || {}, zetBk = function (veld, v) { zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), b = Object.assign({}, f.btwKeuze || {}), e = Object.assign({}, b[key] || {}); e[veld] = v; b[key] = e; f.btwKeuze = b; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); };
-      return { btwK: bk.k || '', btwKOn: function (ev) { zetBk('k', ev.target.value); }, btwB: toon(app, 'abtw' + i, bk.b), btwBOn: function (ev) { zetBk('b', ev.target.value); }, kb: 'abtw' + i, btwBToon: x.kmReg === 'Ja' && bk.k === 'bedrag',
+      return { btwK: bk.k || '', btwKOn: function (ev) {
+          var k = ev.target.value;
+          zetJd(app, function (j) {
+            var l = j.vervoer.autos.slice(), m = Object.assign({}, l[i].btwK || {}); if (k) m[jd.jaar] = k; else delete m[jd.jaar];
+            l[i] = Object.assign({}, l[i], { btwK: m }); j.vervoer = Object.assign({}, j.vervoer, { autos: l });
+          });
+          bewaar(app, 'vervoer');
+          if ((((jd.nu.fp || {}).btwKeuze || {})[key] || {}).k) zetBk('k', '');
+        }, btwB: toon(app, 'abtw' + i, bk.b), btwBOn: function (ev) { zetBk('b', ev.target.value); }, kb: 'abtw' + i, btwBToon: x.kmReg === 'Ja' && bk.k === 'bedrag',
         btwOpties: [['', 'Kies'], ['geen', 'Nee, geen privégebruik'], ['bedrag', 'Ja, werkelijke correctie invullen']].concat(x.bewijs === 'KM' && bk.k !== 'forfait' ? [] : [['forfait', 'Ja, btw-forfait toepassen']]).map(function (o) { return { v: o[0], l: o[1] }; }), detToon: x.brandstof === 'Elektrisch' || C.num(x.bijtel) >= 35,
         f: Object.assign({}, x, { cat: toon(app, 'acat' + i, x.cat), evDrempel: toon(app, 'aev' + i, x.evDrempel) }), kc: 'acat' + i, ke: 'aev' + i, kk: 'akost' + i, nr: 'Auto ' + (i + 1), on: rijOn(app, 'autos', i, ['kenteken', 'model', 'cat', 'brandstof', 'btwAftrek', 'van', 'tot', 'vrij', 'bijtel', 'kmReg', 'bewijs', 'evDrempel', 'evPct', 'det'], true), isEv: x.brandstof === 'Elektrisch',
         del: function () { verwijder(app, 'autos', i, true); }, kmJa: x.kmReg === 'Ja',
         kosten: toon(app, 'akost' + i, AK[key]), kostenToon: r.actief && x.kmReg !== 'Ja',
         kostenOn: function (ev) { var v = ev.target.value; zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), a = Object.assign({}, f.autokosten || {}); if (String(v).trim() === '') delete a[key]; else a[key] = v; f.autokosten = a; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); },
         waarsch: waarsch.map(function (w) { return { t: w }; }), heeftWaarsch: waarsch.length > 0,
-        res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · geen bijtelling · btw ' + (r.btwOpen ? 'nog beoordelen' : eur(r.btw)) :
+        res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · geen bijtelling · btw ' + (r.btwOpen ? 'nog beoordelen' : eur(r.btw)) + (bk.van ? ' · keuze voor de btw overgenomen uit ' + bk.van : '') :
           r.dagen + ' dagen · btw-forfait ' + (r.forfait === null ? '?' : pct(r.forfait)) + ' · btw ' + eur(r.btw) + ' · bijtelling IB ' + eur(r.ib) + (r.split ? ' (' + (x.evPct || '') + '% tot ' + eur(C.num(x.evDrempel)) + ', ' + (x.bijtel || '') + '% daarboven)' : ''),
         resCls: r.actief ? 'jdres' : 'jdres uit' };
     });
@@ -562,7 +571,7 @@
       h.regel('Totaal', [[eur(R.ib), 455], [eur(R.btw), h.B]], 2);
       h.tabel("Auto's in gebruik in " + jd.jaar, ['Kenteken', 'Merk en model', 'Catalogus', 'Dagen', 'Btw-forfait', 'Btw', 'Bijtelling', 'IB'],
         [h.X, 115, -265, -300, -350, -405, -455, -h.B],
-        O.autos.map(function (o) { var km = o.x.kmReg === 'Ja'; return [o.x.kenteken || '', o.x.model || '', eur(C.num(o.x.cat)), o.r.dagen, km && !(o.r.btw && (((jd.nu.fp || {}).btwKeuze || {})[C.sleutelAuto(o.x, jd.vervoer.autos.indexOf(o.x))] || {}).k === 'forfait') ? 'werkelijk' : (o.r.forfait === null ? '?' : pct(o.r.forfait)), o.r.btwOpen ? 'open' : eur(o.r.btw), km ? (o.x.bewijs === 'Verklaring' ? 'verkl.' : 'km-reg.') : (o.r.split ? (o.x.evPct || '') + '/' + (o.x.bijtel || '') + '%' : (o.x.bijtel || '') + '%'), eur(o.r.ib)]; }));
+        O.autos.map(function (o) { var km = o.x.kmReg === 'Ja'; return [o.x.kenteken || '', o.x.model || '', eur(C.num(o.x.cat)), o.r.dagen, km && o.r.btwKeuze !== 'forfait' ? 'werkelijk' : (o.r.forfait === null ? '?' : pct(o.r.forfait)), o.r.btwOpen ? 'open' : eur(o.r.btw), km ? (o.x.bewijs === 'Verklaring' ? 'verkl.' : 'km-reg.') : (o.r.split ? (o.x.evPct || '') + '/' + (o.x.bijtel || '') + '%' : (o.x.bijtel || '') + '%'), eur(o.r.ib)]; }));
       if (R.motor.km || R.motor.kosten) {
         h.kop('Motor ' + jd.jaar);
         h.info('Kilometers', 'zakelijk ' + C.num(m.zak).toLocaleString('nl-NL') + ', woon-werk ' + C.num(m.ww).toLocaleString('nl-NL') + ', privé ' + C.num(m.priv).toLocaleString('nl-NL') + ' (totaal ' + R.motor.km.toLocaleString('nl-NL') + ')');
@@ -615,7 +624,8 @@
     if (!tar) { app.setState({ pgMsg: 'Geen fiscale parameters voor ' + jaar + '.' }); return; }
     var T = tar.t, A = aanv(T), dNl = function (iso) { return iso ? String(iso).split('-').reverse().join('-') : ''; };
     app.setState({ pgBezig: true, pgMsg: '' });
-    STORE.loadPgAlle(jaar).then(function (d) {
+    Promise.all([STORE.loadPgAlle(jaar), STORE.loadPgAlle(jaar - 1)]).then(function (beide) {
+      var d = beide[0], dv = beide[1];
       var klanten = (app.state.clients || []).slice().sort(function (a, b) { return String(a.naam).localeCompare(String(b.naam), 'nl'); });
       var det = [['Klant', 'Administrateur', 'Soort', 'Kenteken / omschrijving', 'Brandstof', 'Cataloguswaarde / prijs', 'Btw-aftrek bij aanschaf', 'Ingebruikname', 'Einddatum',
         'Vrijgestelde omzet', 'Bijtelling', 'Km-registratie of verklaring', 'Bewijs', 'Dagen in ' + jaar, 'Btw-forfait', 'Bijtelling IB', 'Btw privégebruik']];
@@ -623,13 +633,13 @@
       var som = { ib: 0, btw: 0 }, n = 0;
       klanten.forEach(function (c) {
         var v = bronVan(d, c.id, tar), j = v.jd, fp = v.fp, m = j.motor || {};
-        var R = C.privegebruik({ autos: v.autos, fietsen: v.fietsen }, m, jaar, v.T, fp.autokosten || {}, fp.btwKeuze || {});
+        var R = C.privegebruik({ autos: v.autos, fietsen: v.fietsen }, m, jaar, v.T, fp.autokosten || {}, C.btwKeuzes({ autos: v.autos }, jaar, fp, (dv.jd[c.id] || {}).fp));
         var na = 0, nf = 0, metMotor = R.motor.km > 0;
         (v.autos || []).forEach(function (x, i) {
           var r = R.autos[i]; if (!r.actief) return; na++;
           var pctTxt = r.split ? C.num(x.evPct) + '% tot ' + C.num(x.evDrempel).toLocaleString('nl-NL') + ', daarboven ' + C.num(x.bijtel) + '%' : (x.bijtel === '' || x.bijtel === undefined ? '' : C.num(x.bijtel) + '%');
           det.push([c.naam, c.admin || '', 'Auto', x.kenteken || '', x.brandstof || '', C.num(x.cat), x.btwAftrek || '', dNl(x.van), dNl(x.tot), C.num(x.vrij) / 100, pctTxt,
-            x.kmReg === 'Ja' ? 'Ja' : 'Nee', x.kmReg === 'Ja' ? (x.bewijs === 'Verklaring' ? 'Verklaring' : 'Km-registratie') : '', r.dagen, (x.kmReg === 'Ja' && ((fp.btwKeuze || {})[C.sleutelAuto(x, i)] || {}).k !== 'forfait') || r.forfait === null ? '' : r.forfait, r.ib, r.btwOpen ? 'nog beoordelen' : r.btw]);
+            x.kmReg === 'Ja' ? 'Ja' : 'Nee', x.kmReg === 'Ja' ? (x.bewijs === 'Verklaring' ? 'Verklaring' : 'Km-registratie') : '', r.dagen, (x.kmReg === 'Ja' && r.btwKeuze !== 'forfait') || r.forfait === null ? '' : r.forfait, r.ib, r.btwOpen ? 'nog beoordelen' : r.btw]);
         });
         (v.fietsen || []).forEach(function (x, i) {
           var r = R.fietsen[i]; if (!r.actief) return; nf++;
