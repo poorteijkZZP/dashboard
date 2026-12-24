@@ -113,6 +113,18 @@ with sync_playwright() as pw:
     check(tot()[1] != '€ 8.879', 'na heropenen gelden de actuele gegevens: ' + str(tot()))
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     check(rij(p, naam).locator('.tt.o:has-text("Fiscale positie")').count() == 1, 'heropenen zet het vinkje terug')
+    # Volledige download naar Excel
+    nav(p, 'Beheer'); p.locator('button:has-text("Jaar en instellingen")').click(); p.wait_for_timeout(300)
+    foto(p, 'download')
+    with p.expect_download() as dl: p.locator('button:has-text("Download alles naar Excel")').click()
+    import zipfile, xml.etree.ElementTree as ET
+    pad = dl.value.path(); z = zipfile.ZipFile(pad)
+    if FOTO: dl.value.save_as(os.path.join(FOTO, 'download.xlsx'))
+    N = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    rijen = [ET.fromstring(z.read('xl/worksheets/sheet%d.xml' % i)).findall('.//' + N + 'row') for i in (1, 2, 3, 4)]
+    aantal = p.evaluate('window.__jdApp.state.clients.length')
+    check(len(rijen[0]) == aantal + 1, 'volledige download bevat alle klanten: %d' % (len(rijen[0]) - 1))
+    check(len(rijen[1]) == 3, "auto's staan op een eigen blad")
     # Donker en Beheer openen zonder fouten
     nav(p, 'Beheer'); p.locator('button:has-text("Fiscale parameters")').click(); p.wait_for_timeout(300)
     check(p.locator('text=Youngtimer: minimale leeftijd').count() == 1, 'nieuwe parameters staan in Beheer')

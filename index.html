@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/logo-icoon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=20261224d">
-<script src="assets/thema.js?v=20261224d"></script>
+<link rel="stylesheet" href="assets/app.css?v=20261224e">
+<script src="assets/thema.js?v=20261224e"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -956,7 +956,7 @@
                 <button type="button" class="btn" onClick="{{fiscNieuw}}">{{fiscNieuwLabel}}</button>
                 <sc-if value="{{heeftFiscMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--tx-5e5e5e)">{{fiscMsg}}</span></sc-if>
               </div>
-              <sc-if value="{{fiscVoorlopig}}" hint-placeholder-val="{{ false }}"><span class="jdmelding">2027 is voorlopig: zelfstandigenaftrek € 900, startersaftrek € 10 en EIA 45,5% volgens het Belastingplan 2027 (nog door de Eerste Kamer); MKB-winstvrijstelling blijft 12,7%. De KIA-tabel en de overige bedragen zijn nog die van 2026 tot de Belastingdienst de bedragen voor 2027 publiceert. Pas ze dan hier aan.</span></sc-if>
+              <sc-if value="{{fiscVoorlopig}}" hint-placeholder-val="{{ false }}"><span class="jdmelding">2027 is nog voorlopig: de KIA-tabel, de drempels en het EIA-maximum komen uit de Bijstellingsregeling 2027 (Staatscourant 2026, 43889). Het MIA-maximum is nog dat van 2026; controleer dit zodra de Belastingdienst het voor 2027 publiceert.</span></sc-if>
               <span style="font-size: 12px; color: var(--tx-8e8e8e)">Percentages vul je in als procent (28 = 28%). Bedragen in hele euro's. Startwaarden 2025: Belastingdienst, Fiscale informatie 2025 en Bijstellingsregeling directe belastingen 2025. Startwaarden 2026: jullie Excel Fiscale positie, gecontroleerd bij de Belastingdienst.</span>
             </sc-if>
           </section>
@@ -975,6 +975,16 @@
         </sc-if>
 
         <sc-if value="{{showJaar}}" hint-placeholder-val="{{ false }}">
+          <section class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 20px; font-weight: 800">Volledige download</span>
+              <span style="font-size: 13px; color: var(--tx-5e5e5e)">Eén Excel met alle klanten en alle velden van boekjaar {{huidigJaar}}, met aparte bladen voor auto's, fietsen en motor. Bevat persoonsgegevens: bewaar het bestand op SharePoint en niet in je downloads.</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+              <button type="button" class="btn dark" disabled="{{expBezig}}" onClick="{{expAlles}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>{{expKnop}}</button>
+              <sc-if value="{{heeftExpMsg}}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 13px; color: var(--tx-5e5e5e)">{{expMsg}}</span></sc-if>
+            </div>
+          </section>
           <section class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 18px">
             <div style="display: flex; flex-direction: column; gap: 4px">
               <span style="font-size: 20px; font-weight: 800">Jaarovergang</span>
@@ -1663,11 +1673,11 @@
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
-<script src="assets/runtime.js?v=20261224d"></script>
-<script src="assets/xlsx.js?v=20261224d"></script>
-<script src="assets/jdcalc.js?v=20261224d"></script>
-<script src="assets/store.js?v=20261224d"></script>
-<script src="assets/jaardossier.js?v=20261224d"></script>
-<script src="assets/app.js?v=20261224d"></script>
+<script src="assets/runtime.js?v=20261224e"></script>
+<script src="assets/xlsx.js?v=20261224e"></script>
+<script src="assets/jdcalc.js?v=20261224e"></script>
+<script src="assets/store.js?v=20261224e"></script>
+<script src="assets/jaardossier.js?v=20261224e"></script>
+<script src="assets/app.js?v=20261224e"></script>
 </body>
 </html>

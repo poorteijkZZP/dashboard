@@ -1053,6 +1053,45 @@ class Component extends DCLogic {
       });
       downloadXlsx('Klanten ' + slug(viewTitleTxt) + ' ' + JAAR + ' ' + vandaagIso() + '.xlsx', [{ name:'Klanten ' + JAAR, rows:[kop].concat(rijen) }]);
     };
+    // Volledige export (Beheer): alle klanten met alle velden, plus voertuigen, motor en vraagposten
+    var exportAlles = function () {
+      if (s.expBezig) return;
+      self.setState({ expBezig:true, expMsg:'' });
+      STORE.loadPgAlle(JAAR).then(function (d) {
+        var jn = function (v) { return v ? 'Ja' : 'Nee'; }, yn = function (v) { return v === null || v === undefined ? 'n.v.t.' : v ? 'Gedaan' : 'Open'; };
+        var g = function (v) { return v === '' || v === null || v === undefined ? '' : JDCALC.num(v); };
+        var dn = function (v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(v || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : v || ''; };
+        var kl = all.slice().sort(function (x, y) { return x.naam.localeCompare(y.naam); }), vp = {};
+        (s.vp || []).forEach(function (r) { if (r.jaar === JAAR) vp[r.klant_id] = (vp[r.klant_id] || 0) + r.aantal; });
+        var kop = ['Naam onderneming','Status','Rechtsvorm','Administrateur','Boekhoudpakket','Altijd up2date','Bank','Verwerking'].concat(MONTHS.map(function (m) { return 'Administratie ' + m; }))
+          .concat(['Controle Q1','Controle Q2','Controle Q3','Btw-regime','Btw-aangifte','Btw Q1','Btw Q2','Btw Q3','Btw Q4','Personenauto','Bestelauto','Km-registratie','Verklaring UZGB','KM/UZGB nog splitsen','Motor','Fiets','Pand','Bijzonderheden','Teamnotitie',
+            'Controle V&W ' + vj(),'Jaarwerk ' + vj(),'Fiscale positie ' + vj(),'IB ' + vj(),'Dienst controle','Dienst jaarwerk','Dienst IB','E-mailadres','Voornaam','Achternaam','Btw-nummer','Btw-ID','Klant sinds','Einddatum','Reden einde','Jaarwerk t/m','IB t/m','Pakket','Aantal facturen','Google review','Wacht op klant','Vraagposten ' + JAAR,'SharePoint-adres']);
+        var rijen = kl.map(function (c) {
+          var e = c.einde || {}, op = c.status === 'Opgezegd', geen = c.mna && c.mna.every(function (x) { return x; });
+          return [c.naam, c.status, c.rechtsvorm, c.admin, c.software, jn(c.up), c.bank, geen ? 'n.v.t.' : c.freq === 'kwartaal' ? 'Per kwartaal' : 'Per maand']
+            .concat(c.months.map(function (x, i) { return stTekst(x, mNa(c, i), wk(c, 'm' + (i + 1)), mLate(c, i)); }))
+            .concat([yn(c.cq1), yn(c.cq2), yn(c.cq3), c.regime, [0,1,2,3].every(function (q) { return btwNa(c, q); }) ? 'Geen' : c.btwMaand ? 'Per maand' : 'Per kwartaal'])
+            .concat([0,1,2,3].map(function (q) { return stTekst(bOn(c, q), btwNa(c, q), bWacht(c, q), bLate(c, q)); }))
+            .concat([jn(c.pers), jn(c.best), jn(c.km), jn(c.uzgb), jn(c.kmuzgb), jn(c.motor), jn(c.fiets), c.pand || '', c.bijz || '', c.notities || '', yn(c.c25), yn(c.jw25), yn(c.fp25), yn(c.ib25), jn(c.dCtrl !== false), jn(c.dJw !== false), jn(c.dIb !== false),
+              c.email, c.voornaam, c.achternaam, c.btwnr, c.btwid, c.vanY ? vanLabel(c) : '', e.datum || (c.stopY ? String(c.stopY) : ''), e.reden || '', op ? STORE.tmJaar(c, 'jw') : '', op ? STORE.tmJaar(c, 'ib') : '', c.pakket, c.facturen === '' ? '' : Number(c.facturen), jn(c.review),
+              heeftWacht(c) ? wachtLabels(c).join(', ') : '', vp[c.id] || '', (d.vervoer[c.id] || {}).sp_url || '']);
+        });
+        var autos = [], fietsen = [], motor = [];
+        kl.forEach(function (c) {
+          var v = d.vervoer[c.id] || {}, m = (d.jd[c.id] || {}).motor || {};
+          (v.autos || []).forEach(function (x) { autos.push([c.naam, c.admin, x.kenteken || '', x.model || '', x.brandstof || '', g(x.cat), x.btwAftrek || '', dn(x.det), dn(x.van), dn(x.tot), g(x.vrij), g(x.bijtel), g(x.evDrempel), g(x.evPct), x.kmReg || '', x.kmReg === 'Ja' ? (x.bewijs === 'Verklaring' ? 'Verklaring' : 'Km-registratie') : '']); });
+          (v.fietsen || []).forEach(function (x) { fietsen.push([c.naam, c.admin, x.model || '', g(x.prijs), dn(x.aanschaf), dn(x.van), dn(x.tot)]); });
+          if (Object.keys(m).some(function (k) { return m[k] !== '' && m[k] !== null; })) motor.push([c.naam, c.admin].concat(['zak','ww','priv','aanschaf','termijn','afschr','brandstof','mrb','onderhoud','verz'].map(function (k) { return g(m[k]); })));
+        });
+        downloadXlsx('Dashboard volledig ' + JAAR + ' ' + vandaagIso() + '.xlsx', [
+          { name:'Klanten ' + JAAR, rows:[kop].concat(rijen) },
+          { name:"Auto's", rows:[['Klant','Administrateur','Kenteken','Merk en model','Brandstof','Cataloguswaarde','Btw-aftrek','Datum eerste toelating','Ingebruikname','Einddatum','Vrijgestelde omzet %','Bijtelling %','Drempel verlaagd','Verlaagd %','Geen bijtelling','Bewijs']].concat(autos), fmt:{ 5:'geld', 12:'geld' } },
+          { name:'Fietsen', rows:[['Klant','Administrateur','Merk en model','Consumentenprijs','Aanschaf','Ingebruikname','Einddatum']].concat(fietsen), fmt:{ 3:'geld' } },
+          { name:'Motor ' + JAAR, rows:[['Klant','Administrateur','Zakelijke km','Woon-werk km','Privé km','Aanschaf','Afschrijvingstermijn','Afschrijving','Brandstof','Motorrijtuigenbelasting','Onderhoud','Verzekering']].concat(motor) }
+        ]);
+        self.setState({ expBezig:false, expMsg: kl.length + ' klanten, ' + autos.length + " auto's en " + fietsen.length + ' fietsen gedownload.' });
+      }).catch(function (e) { self.setState({ expBezig:false, expMsg:'Downloaden mislukt: ' + e.message }); });
+    };
     var mailVul = function (t) { var m = vulMail(t, s.mailPeriode, s.mailUiterlijk, mePlain); self.setState({ mailT:t, mailS:m.s, mailB:m.b, copiedTxt:false }); };
 
     // ---- Jaarwerk
@@ -1377,6 +1416,7 @@ class Component extends DCLogic {
       ringBlok: ringBlok, ringen: false, geenRingen: false,
       werkSecties: werkSecties, toonWerklijsten: false, todoTegels: werkSecties.map(function (x) { return { spring: true ? function () { naarPost(wie, { achter:'adm', ctrl:'ctrlR', btw:'btwR', c25:'c25R', jw:'jwR', fp:'fpR', ib:'ibR', wacht:'wacht' }[x.id]); } : function () { var el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, l:(function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(x.titel.replace(/^\d\. /, '')), n:x.todo, cls: x.todo ? (x.id === 'wacht' ? 'tdt w' : 'tdt') : 'tdt nul' }; }), todoTotaal: werkSecties.filter(function (x) { return x.id !== 'wacht'; }).reduce(function (t, x) { return t + x.todo; }, 0), exportWerk: exportWerk, exportKlanten: exportKlanten,
       team: team, teamKop: teamM.map(function (m) { return { l:m[1] }; }), teamGridStijl: 'grid-template-columns: 150px 120px repeat(' + Math.max(1, teamM.length - 2) + ', minmax(128px, 1fr)) 120px; min-width: ' + (390 + Math.max(1, teamM.length - 2) * 136) + 'px', toonTeam: beheer, geenTeam: !beheer,
+      expAlles: exportAlles, expBezig: !!s.expBezig, expKnop: s.expBezig ? 'Bezig…' : 'Download alles naar Excel', heeftExpMsg: !!s.expMsg, expMsg: s.expMsg || '',
       bJaarCls: bCls('jaar'), bJaar: goSub('jaar'), showJaar: s.bsub === 'jaar',
       volgendJaar: String(s.jaar + 1), huidigJaar: String(s.jaar),
       tmOpties: [{ v:String(JAAR - 2), l:'Niet meer' + (JAAR - 1 > 0 ? ' (ook ' + (JAAR - 1) + ' niet)' : '') }, { v:String(JAAR - 1), l:'t/m ' + (JAAR - 1) }, { v:String(JAAR), l:'t/m ' + JAAR }, { v:String(JAAR + 1), l:'t/m ' + (JAAR + 1) }],
