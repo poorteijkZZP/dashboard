@@ -52,6 +52,13 @@ with sync_playwright() as pw:
         x = p.evaluate("[...document.querySelectorAll('.teamrow')].map(r => Math.round(r.children[0].getBoundingClientRect().left))")
         kop = p.evaluate("Math.round(document.querySelector('.teamgrid .hcell').getBoundingClientRect().left)")
         check(len(x) >= 2 and all(v == kop for v in x), '%d: teamtabel staat recht' % jaar)
+        # Ringen en getallen staan per kolom recht onder elkaar, ook bij een collega zonder klanten
+        p.evaluate("(() => { const a = window.__jdApp; a.setState({ clients: a.state.clients.map(c => c.admin === 'Marco' ? Object.assign({}, c, { admin: 'Jeroen' }) : c) }); })()"); p.wait_for_timeout(300)
+        scheef = p.evaluate("""(() => { const r = [...document.querySelectorAll('.teamrow')].map(x => [...x.querySelectorAll('.tring .ring, .tring .trget')].map(e => { const b = e.getBoundingClientRect(); return e.classList.contains('ring') ? b.left : b.right; }));
+          return Math.max(...r[0].map((_, i) => Math.max(...r.map(x => x[i])) - Math.min(...r.map(x => x[i])))); })()""")
+        breed = p.evaluate("[...document.querySelectorAll('.teamgrid .cell.tring')].filter(c => c.scrollWidth > c.clientWidth + 1).length")
+        check(scheef < 1, '%d: ringen staan per kolom recht (verschil %.1f px)' % (jaar, scheef)); check(breed == 0, '%d: teamtabel past in de kolommen: %d' % (jaar, breed))
+        if FOTO: p.locator('.teamgrid').screenshot(path=os.path.join(FOTO, 'team_%d.png' % jaar))
         nav(p, 'Overzicht')
         m = p.evaluate("""(() => { const g = document.querySelector('.grid.ovz').getBoundingClientRect(), t = document.querySelector('.tablebox').getBoundingClientRect();
           return { over: t.width - g.width, klein: [...document.querySelectorAll('.tablebox button:not(:disabled), .snelrij button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.width < 24 || r.height < 24) }).length } })()""")

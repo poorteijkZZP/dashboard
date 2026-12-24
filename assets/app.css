@@ -848,6 +848,10 @@ button.tdt:hover{border-color:var(--ln-8e8e8e)}
 .teamgrid>.hcell:not(:first-child){text-align:center;justify-content:center}
 .teamgrid .cell.tring{justify-content:center}
 .teamgrid .tringknop{justify-content:center}
+/* Vaste breedte achter de ring en het getal, zodat ze per kolom recht onder elkaar staan (ook bij n.v.t.) */
+.teamgrid .ring+.trtxt{width:74px;flex:none;white-space:nowrap;text-align:left}
+.teamgrid .trget{width:32px;flex:none;text-align:right}
+.teamgrid .trget+.trtxt{width:46px;flex:none;white-space:nowrap;text-align:left}
 
 .jdopen{position:relative}
 .jdopen.let::after{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--bg-ff8000);box-shadow:0 0 0 2px var(--bg-ffffff)}
