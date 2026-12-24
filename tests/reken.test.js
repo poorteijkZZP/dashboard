@@ -38,7 +38,7 @@ test('elektrische occasion zonder datum eerste toelating: niet raden, wel melden
 });
 test('btw bij km-registratie of verklaring', () => {
   const x = { kmReg: 'Ja', bewijs: 'Verklaring' };
-  let r = reken(x, 2026); eq(r.ib, 0); eq(r.btw, 0); eq(r.btwOpen, true);
+  let r = reken(x, 2026); eq(r.ib, 0); eq(r.btw, 0); eq(r.btwOpen, false);
   r = reken(x, 2026, null, { k: 'geen' }); eq(r.btw, 0); eq(r.btwOpen, false);
   eq(reken(x, 2026, null, { k: 'bedrag', b: '325,90' }).btw, 325);
   eq(reken(x, 2026, null, { k: 'forfait' }).btw, 1080);
@@ -53,7 +53,8 @@ test('fiscale signalen', () => {
   eq(soorten(Object.assign({}, ev21, { van: '2025-09-01' }), 2026), 'evdet');
   eq(soorten({ brandstof: 'Elektrisch' }, 2026), 'evpct');
   eq(soorten({ bijtel: '35' }, 2027), 'yt');
-  eq(soorten({ kmReg: 'Ja' }, 2026), 'btw'); eq(soorten({ kmReg: 'Ja' }, 2026, { btwKeuze: { 'AA-00-AA': { k: 'geen' } } }), '');
+  eq(soorten({ kmReg: 'Ja' }, 2026), ''); eq(soorten({ kmReg: 'Ja', bewijs: 'Verklaring' }, 2027), ''); // bewust geen signaal zonder btw-keuze
+  eq(soorten({ kmReg: 'Ja', btwK: { 2026: 'bedrag' } }, 2026), 'btw');
   eq(soorten({ tot: '2025-06-30', bijtel: '35' }, 2026), '');
 });
 test('youngtimer onder de leeftijdsgrens wordt gemeld', () => {
@@ -78,11 +79,11 @@ test('vanaf 2028 geen verlaagd percentage meer, ook zonder eigen parameters voor
 });
 test('btw-keuze loopt door naar volgende jaren, het bedrag niet', () => {
   const k = (x, jaar, fp, vorig) => { const reg = { autos: [auto(Object.assign({ kmReg: 'Ja', bewijs: 'KM' }, x))] }; return J.privegebruik(reg, {}, jaar, T(jaar), {}, J.btwKeuzes(reg, jaar, fp, vorig)).autos[0]; };
-  eq(k({}, 2026).btwOpen, true);
+  eq(k({}, 2026).btwKeuze, '');
   const geen = { btwK: { 2026: 'geen' } };
-  eq(k(geen, 2025).btwOpen, true); eq(k(geen, 2026).btwOpen, false); eq(k(geen, 2027).btwOpen, false); eq(k(geen, 2028).btwOpen, false);
+  eq(k(geen, 2025).btwKeuze, ''); eq(k(geen, 2026).btwKeuze, 'geen'); eq(k(geen, 2027).btwKeuze, 'geen'); eq(k(geen, 2028).btwKeuze, 'geen');
   eq(k({ btwK: { 2026: 'geen', 2027: 'forfait' } }, 2028).btw, 1080);
   const bedrag = { btwK: { 2026: 'bedrag' } }, fp = { btwKeuze: { 'AA-00-AA': { b: '325' } } };
   eq(k(bedrag, 2026, fp).btw, 325); eq(k(bedrag, 2027, {}, fp).btw, 0); eq(k(bedrag, 2027, {}, fp).btwOpen, true);
-  eq(k({}, 2027, {}, { btwKeuze: { 'AA-00-AA': { k: 'geen' } } }).btwOpen, false); // eerdere opslagplaats
+  eq(k({}, 2027, {}, { btwKeuze: { 'AA-00-AA': { k: 'geen' } } }).btwKeuze, 'geen'); // eerdere opslagplaats
 });

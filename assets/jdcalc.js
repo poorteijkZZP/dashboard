@@ -236,7 +236,7 @@
     var heeftKosten = kosten !== undefined && kosten !== null && String(kosten).trim() !== '';
     var o = { forfait: forfait, actief: actief, dagen: dagen, ibVoorMax: ib, beperkt: heeftKosten && ib > num(kosten), ib: heeftKosten ? Math.min(ib, Math.max(0, rdown(num(kosten)))) : ib,
       geenPct: actief && bijtel && leeg(x.bijtel), elektrisch: x.brandstof === 'Elektrisch', split: split,
-      btw: btw, btwKeuze: kz, btwOpen: actief && km && (!kz || (kz === 'bedrag' && leeg(keuze.b))), dagenNa: dagenNa, evAfwijking: actief && bijtel && (ev.dag === null || ev.dag > P.a) ? evAfwijking(x) : null, evOnbekend: actief && ev.onbekend, evDag: ev.dag, evGeschat: !!ev.geschat };
+      btw: btw, btwKeuze: kz, btwOpen: actief && km && kz === 'bedrag' && leeg(keuze.b), dagenNa: dagenNa, evAfwijking: actief && bijtel && (ev.dag === null || ev.dag > P.a) ? evAfwijking(x) : null, evOnbekend: actief && ev.onbekend, evDag: ev.dag, evGeschat: !!ev.geschat };
     return o;
   }
 
@@ -290,7 +290,7 @@
       var key = sleutelAuto(x, i), r = auto(x, jaar, T, null, BK[key]), naam = x.kenteken || 'Auto ' + (i + 1);
       if (!r.actief) return;
       var zet = function (soort, t) { uit.push({ k: jaar + ':' + soort + ':' + key, soort: soort, auto: naam, t: t }); };
-      if (r.btwOpen) zet('btw', r.btwKeuze === 'bedrag' ? 'Vul de btw-correctie voor ' + jaar + ' in.' : 'Beoordeel het privégebruik voor de btw. ' + (x.bewijs === 'Verklaring' ? 'De verklaring' : 'De km-registratie') + ' geldt voor de bijtelling, niet automatisch voor de btw.');
+      if (r.btwOpen) zet('btw', 'Vul de btw-correctie voor ' + jaar + ' in.');
       if (x.kmReg === 'Ja') return;
       if (x.btwAftrek === 'Ja' && Number(String(x.van).slice(0, 4)) + num(T.btwAutoJaren) + 1 === jaar) zet('forfait', 'Btw-forfait is in ' + jaar + ' voor het eerst ' + (T.btwAutoLaag * 100).toLocaleString('nl-NL') + '% in plaats van ' + (T.btwAuto * 100).toLocaleString('nl-NL') + '%.');
       if (r.evDag !== null && r.evDag > P.a && r.evDag <= P.b) zet('ev', 'De 60 maanden met ' + num(x.evPct) + '% lopen af. Vanaf ' + nl(r.evDag) + ' rekent het dashboard met ' + evNaTekst(x, T) + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: controleer de datum eerste toelating.' : ''));

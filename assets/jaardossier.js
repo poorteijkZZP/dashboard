@@ -164,7 +164,7 @@
   };
 
   // ---------------------------------------------------------------- Fiscale signalen (Jaarwerk)
-  var SIG = [['btw', 'Btw bij km-registratie of verklaring'], ['ev', 'Einde 60 maanden elektrische auto'], ['evfout', 'Elektrische auto: percentage of drempel past niet bij eerste toelating'], ['evdet', 'Datum eerste toelating ontbreekt'], ['evpct', 'Elektrische auto zonder verlaagd percentage'], ['forfait', 'Btw-forfait naar het lage percentage'], ['yt', 'Youngtimers']];
+  var SIG = [['btw', 'Btw-bedrag nog invullen'], ['ev', 'Einde 60 maanden elektrische auto'], ['evfout', 'Elektrische auto: percentage of drempel past niet bij eerste toelating'], ['evdet', 'Datum eerste toelating ontbreekt'], ['evpct', 'Elektrische auto zonder verlaagd percentage'], ['forfait', 'Btw-forfait naar het lage percentage'], ['yt', 'Youngtimers']];
   function laadSignalen(app) {
     if (app.state.sigD || app.__sigLaden) return;
     if (STORE.live && !app.state.me) return;
@@ -405,8 +405,7 @@
       if (r.dagenNa) waarsch.push('Einde van de 60 maanden: over ' + r.dagenNa + ' dagen gerekend met ' + C.evNaTekst(x, T) + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: vul de datum eerste toelating in als die eerder is.' : ''));
       if (r.evAfwijking) waarsch.push('Controleer het verlaagde percentage. ' + C.evTekst(x, r.evAfwijking));
       if (r.evOnbekend) waarsch.push('Vul de datum eerste toelating in: daarmee bepaalt het dashboard wanneer de 60 maanden met het verlaagde percentage aflopen.');
-      if (r.btwOpen && r.btwKeuze === 'bedrag') waarsch.push('Vul de btw-correctie voor ' + jd.jaar + ' in' + (BK[key].bVorig ? ' (' + (jd.jaar - 1) + ': ' + eur(C.num(BK[key].bVorig)) + ')' : '') + '. De keuze loopt door, het bedrag verschilt per jaar.');
-      else if (r.btwOpen) waarsch.push('Btw nog beoordelen: kies hierboven of er privégebruik is. Woon-werkverkeer telt voor de btw als privé. Tot die tijd staat de btw-correctie op € 0.');
+      if (r.btwOpen) waarsch.push('Vul de btw-correctie voor ' + jd.jaar + ' in' + (BK[key].bVorig ? ' (' + (jd.jaar - 1) + ': ' + eur(C.num(BK[key].bVorig)) + ')' : '') + '. De keuze loopt door, het bedrag verschilt per jaar.');
       var bk = BK[key] || {}, zetBk = function (veld, v) { zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), b = Object.assign({}, f.btwKeuze || {}), e = Object.assign({}, b[key] || {}); e[veld] = v; b[key] = e; f.btwKeuze = b; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); };
       return { btwK: bk.k || '', btwKOn: function (ev) {
           var k = ev.target.value;
@@ -423,7 +422,7 @@
         kosten: toon(app, 'akost' + i, AK[key]), kostenToon: r.actief && x.kmReg !== 'Ja',
         kostenOn: function (ev) { var v = ev.target.value; zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), a = Object.assign({}, f.autokosten || {}); if (String(v).trim() === '') delete a[key]; else a[key] = v; f.autokosten = a; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); },
         waarsch: waarsch.map(function (w) { return { t: w }; }), heeftWaarsch: waarsch.length > 0,
-        res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · geen bijtelling · btw ' + (r.btwOpen ? 'nog beoordelen' : eur(r.btw)) + (bk.van ? ' · keuze voor de btw overgenomen uit ' + bk.van : '') :
+        res: !r.actief ? 'Niet in gebruik in ' + jd.jaar : x.kmReg === 'Ja' ? r.dagen + ' dagen in gebruik · geen bijtelling · btw ' + (r.btwOpen ? 'nog invullen' : eur(r.btw)) + (bk.van ? ' · keuze voor de btw overgenomen uit ' + bk.van : '') :
           r.dagen + ' dagen · btw-forfait ' + (r.forfait === null ? '?' : pct(r.forfait)) + ' · btw ' + eur(r.btw) + ' · bijtelling IB ' + eur(r.ib) + (r.split ? ' (' + (x.evPct || '') + '% tot ' + eur(C.num(x.evDrempel)) + ', ' + (x.bijtel || '') + '% daarboven)' : ''),
         resCls: r.actief ? 'jdres' : 'jdres uit' };
     });
@@ -608,7 +607,7 @@
     var over = [['Privégebruik ' + jd.jaar + ' · ' + jd.naam, 'Privégebruik IB', 'Btw-correctie'], ['Auto', R.autoIb, R.autoBtw], ['Motor', R.motor.ib, R.motor.btw], ['Fiets', R.fietsIb, ''], ['Totaal', R.ib, R.btw], [],
       ['Btw-forfait auto', A.btwAuto], ['Btw-forfait laag', A.btwAutoLaag], ['Bijtelling fiets', T ? T.fiets : ''], ['Gemaakt', new Date().toLocaleDateString('nl-NL') + ' door ' + wie(app)]];
     var autos = [['Kenteken', 'Merk en model', 'Cataloguswaarde', 'Brandstof', 'Btw-aftrek', 'Ingebruikname', 'Einddatum', 'Vrijgestelde omzet %', 'Bijtelling %', 'Drempel verlaagd %', 'Verlaagd %', 'Km-registratie', 'Actief in ' + jd.jaar, 'Dagen', 'Btw-forfait', 'Btw-correctie', 'Bijtelling IB']]
-      .concat(jd.vervoer.autos.map(function (x, i) { var r = R.autos[i]; return [x.kenteken || '', x.model || '', C.num(x.cat), x.brandstof || '', x.btwAftrek || '', x.van || '', x.tot || '', C.num(x.vrij), C.num(x.bijtel), x.evDrempel ? C.num(x.evDrempel) : '', x.evPct ? C.num(x.evPct) : '', x.kmReg || '', r.actief ? 'Ja' : 'Nee', r.dagen, r.forfait === null ? '' : r.forfait, r.btwOpen ? 'nog beoordelen' : r.btw, r.ib]; }));
+      .concat(jd.vervoer.autos.map(function (x, i) { var r = R.autos[i]; return [x.kenteken || '', x.model || '', C.num(x.cat), x.brandstof || '', x.btwAftrek || '', x.van || '', x.tot || '', C.num(x.vrij), C.num(x.bijtel), x.evDrempel ? C.num(x.evDrempel) : '', x.evPct ? C.num(x.evPct) : '', x.kmReg || '', r.actief ? 'Ja' : 'Nee', r.dagen, r.forfait === null ? '' : r.forfait, r.btwOpen ? 'nog invullen' : r.btw, r.ib]; }));
     var motor = [['Motor ' + jd.jaar, 'Waarde'], ['Zakelijke km', C.num(m.zak)], ['Woon-werk km', C.num(m.ww)], ['Privé km', C.num(m.priv)], ['Aanschaf in dit jaar', C.num(m.aanschaf)], ['Afschrijvingstermijn', C.num(m.termijn) || 5],
       ['Afschrijvingskosten', C.num(m.afschr)], ['Brandstof', C.num(m.brandstof)], ['Motorrijtuigenbelasting', C.num(m.mrb)], ['Reparatie, onderhoud, banden', C.num(m.onderhoud)], ['Verzekering', C.num(m.verz)],
       ['Totale kosten', R.motor.kosten], ['Privégebruik IB', R.motor.ib], ['Btw-correctie', R.motor.btw]];
@@ -639,7 +638,7 @@
           var r = R.autos[i]; if (!r.actief) return; na++;
           var pctTxt = r.split ? C.num(x.evPct) + '% tot ' + C.num(x.evDrempel).toLocaleString('nl-NL') + ', daarboven ' + C.num(x.bijtel) + '%' : (x.bijtel === '' || x.bijtel === undefined ? '' : C.num(x.bijtel) + '%');
           det.push([c.naam, c.admin || '', 'Auto', x.kenteken || '', x.brandstof || '', C.num(x.cat), x.btwAftrek || '', dNl(x.van), dNl(x.tot), C.num(x.vrij) / 100, pctTxt,
-            x.kmReg === 'Ja' ? 'Ja' : 'Nee', x.kmReg === 'Ja' ? (x.bewijs === 'Verklaring' ? 'Verklaring' : 'Km-registratie') : '', r.dagen, (x.kmReg === 'Ja' && r.btwKeuze !== 'forfait') || r.forfait === null ? '' : r.forfait, r.ib, r.btwOpen ? 'nog beoordelen' : r.btw]);
+            x.kmReg === 'Ja' ? 'Ja' : 'Nee', x.kmReg === 'Ja' ? (x.bewijs === 'Verklaring' ? 'Verklaring' : 'Km-registratie') : '', r.dagen, (x.kmReg === 'Ja' && r.btwKeuze !== 'forfait') || r.forfait === null ? '' : r.forfait, r.ib, r.btwOpen ? 'nog invullen' : r.btw]);
         });
         (v.fietsen || []).forEach(function (x, i) {
           var r = R.fietsen[i]; if (!r.actief) return; nf++;
