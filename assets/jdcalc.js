@@ -74,14 +74,16 @@
   var PRIVE_STD = { btwAuto: 0.027, btwAutoLaag: 0.015, btwAutoJaren: 4, btwTarief: 0.21, fiets: 0.07 };
   // Parameters die per jaar verschillen en in oudere databaserijen nog ontbreken.
   // Elektrisch: art. 13bis Wet LB / 3.20 Wet IB. Youngtimer: 16 jaar in 2026; 17 in 2027 en 18 in 2028 volgens het Belastingplan 2027 (aangenomen 15 december 2026).
-  var JAAR_STD = { 2025: { evPct: 0.17, evMax: 30000, ytJaren: 15 }, 2026: { evPct: 0.18, evMax: 30000, ytJaren: 16 }, 2027: { evPct: 0.2, evMax: 30000, ytJaren: 17 }, 2028: { evPct: 0.22, evMax: 30000, ytJaren: 18 } };
-  function jaarStd(jaar) { return JAAR_STD[jaar] || JAAR_STD[jaar < 2025 ? 2025 : 2028]; }
+  var JAAR_STD = { 2025: { evPct: 0.17, evMax: 30000, ytJaren: 15 }, 2026: { evPct: 0.18, evMax: 30000, ytJaren: 16 }, 2027: { evPct: 0.2, evMax: 30000, ytJaren: 17 }, 2028: { evPct: 0.22, evMax: 30000, ytJaren: 18 },
+    2029: { evPct: 0.22, evMax: 30000, ytJaren: 19 }, 2030: { evPct: 0.22, evMax: 30000, ytJaren: 20 } };
+  function jaarStd(jaar) { return JAAR_STD[jaar] || JAAR_STD[jaar < 2025 ? 2025 : 2030]; }
   function metJaar(t, jaar) { var o = aanvullen(t), j = jaarStd(jaar); Object.keys(j).forEach(function (k) { if (leeg(o[k])) o[k] = j[k]; }); return o; }
   function aanvullen(t) { var o = Object.assign({}, t); Object.keys(PRIVE_STD).forEach(function (k) { if (o[k] === undefined || o[k] === null || o[k] === '') o[k] = PRIVE_STD[k]; }); return o; }
   function tarieven(lijst, jaar) {
     if (lijst[jaar]) return { t: metJaar(lijst[jaar], jaar), jaar: jaar, eigen: true };
     var eerder = Object.keys(lijst).map(Number).filter(function (y) { return y < jaar; }).sort(function (a, b) { return b - a; })[0];
-    return eerder ? { t: metJaar(lijst[eerder], jaar), jaar: eerder, eigen: false } : null;
+    // Terugvallen op een eerder jaar: de wettelijke waarden die per jaar verschillen (elektrisch, youngtimer) volgen wel het gevraagde jaar
+    return eerder ? { t: Object.assign(metJaar(lijst[eerder], jaar), jaarStd(jaar)), jaar: eerder, eigen: false } : null;
   }
 
   // ---- Investeringen (tabblad Investeringen, deel A)
@@ -187,6 +189,14 @@
     var p = String(bron).split('-');
     return { dag: Date.UTC(+p[0] + 5, +p[1], 1) / 864e5, onbekend: false, geschat: leeg(x.det) };
   }
+  // Percentage en drempel die horen bij het jaar van eerste toelating
+  var EV_NORM = { 2019: [4, 50000], 2020: [8, 45000], 2021: [12, 40000], 2022: [16, 35000], 2023: [16, 30000], 2024: [16, 30000], 2025: [17, 30000], 2026: [18, 30000], 2027: [20, 30000] };
+  function evAfwijking(x) {
+    if (x.brandstof !== 'Elektrisch' || !heeftSplit(x) || leeg(x.det)) return null;
+    var j = Number(String(x.det).slice(0, 4)), n = EV_NORM[j];
+    if (j < 2019 || (n && num(x.evPct) === n[0] && num(x.evDrempel) === n[1])) return null;
+    return { jaar: j, pct: n ? n[0] : null, drempel: n ? n[1] : null };
+  }
   function dagIso(d) { return new Date(d * 864e5).toISOString().slice(0, 10); }
 
   // Btw bij km-registratie of verklaring: { k: 'geen' | 'bedrag' | 'forfait', b: bedrag }. Leeg = nog niet beoordeeld.
@@ -212,7 +222,7 @@
     var heeftKosten = kosten !== undefined && kosten !== null && String(kosten).trim() !== '';
     var o = { forfait: forfait, actief: actief, dagen: dagen, ibVoorMax: ib, beperkt: heeftKosten && ib > num(kosten), ib: heeftKosten ? Math.min(ib, Math.max(0, rdown(num(kosten)))) : ib,
       geenPct: actief && bijtel && leeg(x.bijtel), elektrisch: x.brandstof === 'Elektrisch', split: split,
-      btw: btw, btwOpen: actief && km && !kz, dagenNa: dagenNa, evOnbekend: actief && ev.onbekend, evDag: ev.dag, evGeschat: !!ev.geschat };
+      btw: btw, btwOpen: actief && km && !kz, dagenNa: dagenNa, evAfwijking: actief && bijtel && (ev.dag === null || ev.dag > P.a) ? evAfwijking(x) : null, evOnbekend: actief && ev.onbekend, evDag: ev.dag, evGeschat: !!ev.geschat };
     return o;
   }
 
@@ -251,6 +261,13 @@
     return o;
   }
 
+  function evTekst(x, a) {
+    var ing = num(x.evPct) + '% tot € ' + num(x.evDrempel).toLocaleString('nl-NL');
+    return a.pct ? 'Bij eerste toelating in ' + a.jaar + ' hoort ' + a.pct + '% tot € ' + a.drempel.toLocaleString('nl-NL') + '; ingevuld is ' + ing + '.' : 'Bij eerste toelating in ' + a.jaar + ' geldt geen verlaagd percentage; ingevuld is ' + ing + '.';
+  }
+  // Tekst voor het tarief na de 60 maanden
+  function evNaTekst(x, T) { return num(T.evPct) * 100 >= num(x.bijtel) ? num(x.bijtel) + '% over de hele cataloguswaarde' : (Math.round(T.evPct * 1000) / 10).toLocaleString('nl-NL') + '% tot € ' + num(T.evMax).toLocaleString('nl-NL') + ' en ' + num(x.bijtel) + '% daarboven'; }
+
   // Fiscale signalen bij de auto's van een klant in een jaar
   function signalen(reg, jaar, T, fp) {
     var uit = [], P = periode(jaar); fp = fp || {};
@@ -262,8 +279,9 @@
       if (r.btwOpen) zet('btw', 'Beoordeel het privégebruik voor de btw. ' + (x.bewijs === 'Verklaring' ? 'De verklaring' : 'De km-registratie') + ' geldt voor de bijtelling, niet automatisch voor de btw.');
       if (x.kmReg === 'Ja') return;
       if (x.btwAftrek === 'Ja' && Number(String(x.van).slice(0, 4)) + num(T.btwAutoJaren) + 1 === jaar) zet('forfait', 'Btw-forfait is in ' + jaar + ' voor het eerst ' + (T.btwAutoLaag * 100).toLocaleString('nl-NL') + '% in plaats van ' + (T.btwAuto * 100).toLocaleString('nl-NL') + '%.');
-      if (r.evDag !== null && r.evDag > P.a && r.evDag <= P.b) zet('ev', 'De 60 maanden met ' + num(x.evPct) + '% lopen af. Vanaf ' + nl(r.evDag) + ' rekent het dashboard met ' + (T.evPct * 100).toLocaleString('nl-NL') + '% tot € ' + num(T.evMax).toLocaleString('nl-NL') + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: controleer de datum eerste toelating.' : ''));
+      if (r.evDag !== null && r.evDag > P.a && r.evDag <= P.b) zet('ev', 'De 60 maanden met ' + num(x.evPct) + '% lopen af. Vanaf ' + nl(r.evDag) + ' rekent het dashboard met ' + evNaTekst(x, T) + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: controleer de datum eerste toelating.' : ''));
       if (r.evOnbekend) zet('evdet', 'Vul de datum eerste toelating in. ' + num(x.evPct) + '% tot € ' + num(x.evDrempel).toLocaleString('nl-NL') + ' past niet bij ingebruikname in ' + String(x.van).slice(0, 4) + ', dus het einde van de 60 maanden is onbekend.');
+      if (r.evAfwijking) zet('evfout', evTekst(x, r.evAfwijking));
       if (x.brandstof === 'Elektrisch' && !r.split) zet('evpct', 'Elektrische auto zonder verlaagd bijtellingspercentage. Controleer of dat klopt.');
       if (num(x.bijtel) >= 35) {
         var t = 'Youngtimer: werk de waarde in het economisch verkeer bij voor ' + jaar + '.';
@@ -279,7 +297,7 @@
     return uit;
   }
 
-  var JDCALC = { signalen: signalen, metJaar: metJaar, PARAMS: PARAMS, STANDAARD: STANDAARD, tarieven: tarieven, investeringen: investeringen, desinvesteringen: desinvesteringen,
+  var JDCALC = { signalen: signalen, evTekst: evTekst, evNaTekst: evNaTekst, jaarStd: jaarStd, metJaar: metJaar, PARAMS: PARAMS, STANDAARD: STANDAARD, tarieven: tarieven, investeringen: investeringen, desinvesteringen: desinvesteringen,
     fiscalePositie: fiscalePositie, auto: auto, sleutelAuto: sleutelAuto, motor: motor, fiets: fiets, privegebruik: privegebruik, num: num };
   if (typeof module !== 'undefined' && module.exports) module.exports = JDCALC; else root.JDCALC = JDCALC;
 })(this);

@@ -64,3 +64,15 @@ test('fiscale positie: vaste uitkomst', () => {
   const r = J.fiscalePositie({ resultaat: '60000', relatie: '0', repr: '500', lunch: '500', methode: '80%-methode', boetes: '100', overig: '0', uren: 'Ja', aow: 'Nee', starter: 'Nee', overigOa: '0', mkbToepassen: 'Ja' }, [], [], T(2026));
   eq(r.resultaatNa, 60300); eq(r.za, 1200); eq(r.naOa, 59100); eq(Math.round(r.belastbaar), 51594); eq(r.compleet, true);
 });
+test('elektrisch: percentage en drempel moeten bij de eerste toelating passen', () => {
+  const x = { brandstof: 'Elektrisch', cat: '68290', van: '2025-09-01', det: '2022-09-07', evPct: '16', evDrempel: '40000' };
+  eq(soorten(x, 2026), 'evfout'); eq(soorten(x, 2027), 'ev,evfout'); eq(soorten(x, 2028), '');
+  const goed = Object.assign({}, x, { evDrempel: '35000' });
+  eq(soorten(goed, 2026), ''); eq(reken(goed, 2026).ib, 12923); eq(reken(goed, 2027).ib, 13301);
+  eq(soorten({ brandstof: 'Elektrisch', van: '2028-02-01', det: '2028-02-01', evPct: '20', evDrempel: '30000' }, 2028), 'evfout');
+});
+test('vanaf 2028 geen verlaagd percentage meer, ook zonder eigen parameters voor dat jaar', () => {
+  const r = J.tarieven(J.STANDAARD, 2028); eq(r.eigen, false); eq(r.t.evPct, 0.22); eq(r.t.ytJaren, 18); eq(r.t.za, 900);
+  eq(reken({ brandstof: 'Elektrisch', cat: '68290', van: '2025-09-01', det: '2022-09-07', evPct: '16', evDrempel: '35000' }, 2028).ib, 15023);
+  eq(J.tarieven(J.STANDAARD, 2031).t.ytJaren, 20);
+});

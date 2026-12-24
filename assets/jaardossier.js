@@ -164,7 +164,7 @@
   };
 
   // ---------------------------------------------------------------- Fiscale signalen (Jaarwerk)
-  var SIG = [['btw', 'Btw bij km-registratie of verklaring'], ['ev', 'Einde 60 maanden elektrische auto'], ['evdet', 'Datum eerste toelating ontbreekt'], ['evpct', 'Elektrische auto zonder verlaagd percentage'], ['forfait', 'Btw-forfait naar het lage percentage'], ['yt', 'Youngtimers']];
+  var SIG = [['btw', 'Btw bij km-registratie of verklaring'], ['ev', 'Einde 60 maanden elektrische auto'], ['evfout', 'Elektrische auto: percentage of drempel past niet bij eerste toelating'], ['evdet', 'Datum eerste toelating ontbreekt'], ['evpct', 'Elektrische auto zonder verlaagd percentage'], ['forfait', 'Btw-forfait naar het lage percentage'], ['yt', 'Youngtimers']];
   function laadSignalen(app) {
     if (app.state.sigD || app.__sigLaden) return;
     if (STORE.live && !app.state.me) return;
@@ -402,7 +402,8 @@
       if (r.geenPct) waarsch.push('Bijtellingspercentage ontbreekt: de bijtelling staat nu op € 0.');
       if (r.elektrisch && r.actief && x.kmReg !== 'Ja' && !r.split) waarsch.push('Elektrische auto: het verlaagde percentage geldt maar tot een maximum cataloguswaarde. Vul hieronder de drempel en het verlaagde percentage in; het deel daarboven valt onder het gewone bijtellingspercentage.');
       if (r.beperkt) waarsch.push('Bijtelling beperkt tot de autokosten: berekend ' + eur(r.ibVoorMax) + ', toegepast ' + eur(r.ib) + '.');
-      if (r.dagenNa) waarsch.push('Einde van de 60 maanden: over ' + r.dagenNa + ' dagen gerekend met ' + pct(T.evPct) + ' tot ' + eur(T.evMax) + ' en ' + (x.bijtel || '') + '% daarboven.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: vul de datum eerste toelating in als die eerder is.' : ''));
+      if (r.dagenNa) waarsch.push('Einde van de 60 maanden: over ' + r.dagenNa + ' dagen gerekend met ' + C.evNaTekst(x, T) + '.' + (r.evGeschat ? ' Gebaseerd op de ingebruikname: vul de datum eerste toelating in als die eerder is.' : ''));
+      if (r.evAfwijking) waarsch.push('Controleer het verlaagde percentage. ' + C.evTekst(x, r.evAfwijking));
       if (r.evOnbekend) waarsch.push('Vul de datum eerste toelating in: daarmee bepaalt het dashboard wanneer de 60 maanden met het verlaagde percentage aflopen.');
       if (r.btwOpen) waarsch.push('Btw nog beoordelen: kies hierboven of er privégebruik is. Woon-werkverkeer telt voor de btw als privé. Tot die tijd staat de btw-correctie op € 0.');
       var bk = BK[key] || {}, zetBk = function (veld, v) { zetJd(app, function (j) { var f = Object.assign({}, j.nu.fp), b = Object.assign({}, f.btwKeuze || {}), e = Object.assign({}, b[key] || {}); e[veld] = v; b[key] = e; f.btwKeuze = b; j.nu = Object.assign({}, j.nu, { fp: f }); }); bewaar(app, 'fp'); };
@@ -694,7 +695,7 @@
     out.fiscNieuwLabel = laatste ? 'Jaar ' + (laatste + 1) + ' toevoegen (kopie van ' + laatste + ')' : 'Jaar toevoegen';
     out.fiscNieuw = function () {
       var y = laatste ? laatste + 1 : JAAR;
-      app.setState(function (st) { var cc = Object.assign({}, st.jdPConcept || {}); cc[y] = kopie(st.jdP[laatste] || C.STANDAARD[2026]); delete cc[y].__raw;
+      app.setState(function (st) { var cc = Object.assign({}, st.jdPConcept || {}); cc[y] = Object.assign(kopie(st.jdP[laatste] || C.STANDAARD[2026]), C.jaarStd(y)); delete cc[y].__raw;
         var p = Object.assign({}, st.jdP); p[y] = kopie(cc[y]); return { jdPConcept: cc, jdP: p, fiscMsg: 'Jaar ' + y + ' toegevoegd als kopie van ' + laatste + '. Pas de bedragen aan en sla op.' }; });
     };
     out.fiscMsg = s.fiscMsg || ''; out.heeftFiscMsg = !!s.fiscMsg;
